@@ -3,7 +3,7 @@ import si from "@/lib/i18n/dictionaries/si.json";
 
 export const locales = ["en", "si"] as const;
 export type Locale = (typeof locales)[number];
-export const DEFAULT_LOCALE: Locale = "en";
+export const DEFAULT_LOCALE: Locale = "si";
 export const LOCALE_COOKIE_NAME = "ag_stores_locale";
 export const LOCALE_HEADER_NAME = "x-ag-stores-locale";
 export const LOCALE_ROUTE_HEADER_NAME = "x-ag-stores-localized-route";

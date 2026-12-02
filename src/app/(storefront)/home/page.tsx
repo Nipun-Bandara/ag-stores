@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 
+import { navigationLinkClassName } from "@/components/ui/back-link";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Empty,
@@ -142,7 +143,7 @@ export default async function StoreHomePage() {
                 </h2>
                 <Link
                   href={href(`/categories/${category.id}`)}
-                  className="inline-flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary no-underline dark:text-indigo-300"
+                  className={navigationLinkClassName("shrink-0")}
                   aria-label={`${translate(locale, "See all")}: ${label}`}
                 >
                   {translate(locale, "See all")}

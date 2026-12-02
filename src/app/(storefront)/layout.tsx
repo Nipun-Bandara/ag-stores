@@ -16,8 +16,11 @@ import { DASHBOARD_BY_ROLE } from "@/lib/navigation";
  */
 export default async function StorefrontLayout({
   children,
+  modal,
 }: {
   children: ReactNode;
+  /** Product dialog opened from a list (intercepted products/[id]). */
+  modal: ReactNode;
 }) {
   const [localeContext, user] = await Promise.all([
     getLocaleContext(),
@@ -36,6 +39,7 @@ export default async function StorefrontLayout({
   return (
     <AuthenticatedShell {...localeContext} allowGuests>
       {children}
+      {modal}
     </AuthenticatedShell>
   );
 }
