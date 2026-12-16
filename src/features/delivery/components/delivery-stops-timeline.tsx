@@ -1,3 +1,4 @@
+import { orderIndicatorColor } from "@/features/orders/order-presentation";
 import { Check, CircleX, MapPin, Store, Truck } from "lucide-react";
 import {
   Timeline,
@@ -9,10 +10,9 @@ import {
   TimelineSeparator,
   TimelineTitle,
 } from "@/components/reui/timeline";
-import { Badge } from "@/components/ui/badge";
 import { DateText } from "@/features/i18n/components/date-text";
 import { Text } from "@/features/i18n/components/text";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import type { getDeliveryBatch } from "@/services/delivery-batch-management.service";
 
 type Batch = Awaited<ReturnType<typeof getDeliveryBatch>>;
@@ -96,22 +96,10 @@ export function DeliveryStopsTimeline({ batch }: { batch: Batch }) {
                   <Text value="Stop " />
                   {order.sequence} · {order.customerFirstName}
                 </span>
-                <Badge
-                  variant={
-                    delivered
-                      ? "success"
-                      : failed
-                        ? "destructive"
-                        : current
-                          ? "default"
-                          : "secondary"
-                  }
-                >
-                  <Text value={orderStatusLabels[order.status]} />
-                </Badge>
+                <OrderStatusBadge status={order.status} />
               </TimelineTitle>
               <TimelineIndicator
-                className={`${indicatorClass} ${delivered || current ? "bg-primary text-primary-foreground" : failed ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}
+                className={`${indicatorClass} ${orderIndicatorColor(order.status)}`}
               >
                 <Icon className="size-3.5" aria-hidden="true" />
               </TimelineIndicator>

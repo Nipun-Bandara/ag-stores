@@ -16,7 +16,6 @@ import { toast } from "sonner";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardDescription,
   CardContent,
   CardFooter,
@@ -64,15 +63,19 @@ export default function Login({ onSwitchToSignup, returnTo }: LoginProps) {
   return (
     <Card className="w-full max-w-md">
       <CardHeader className="text-center lg:text-left space-y-2">
-        <CardTitle className="text-3xl lg:text-4xl font-bold font-clash-display">
+        <h1 className="page-title">
           <Text value={"Welcome back "} />
-        </CardTitle>
+        </h1>
         <CardDescription>
           <Text value={t("Please enter your details to sign in.")} />
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={formik.handleSubmit} className="space-y-5">
+        <form
+          aria-busy={formik.isSubmitting}
+          onSubmit={formik.handleSubmit}
+          className="space-y-5"
+        >
           <div className="space-y-4">
             <div>
               <Label
@@ -90,7 +93,7 @@ export default function Login({ onSwitchToSignup, returnTo }: LoginProps) {
                   autoComplete="username"
                   id="login-identifier"
                   {...formik.getFieldProps("identifier")}
-                  className="pl-10 h-10"
+                  className="pl-10"
                   aria-invalid={
                     !!(formik.touched.identifier && formik.errors.identifier)
                   }
@@ -105,7 +108,8 @@ export default function Login({ onSwitchToSignup, returnTo }: LoginProps) {
               {formik.touched.identifier && formik.errors.identifier ? (
                 <div
                   id="login-identifier-error"
-                  className="text-destructive text-xs mt-1"
+                  role="alert"
+                  className="text-destructive text-sm mt-1"
                 >
                   {formik.errors.identifier}
                 </div>
@@ -134,7 +138,8 @@ export default function Login({ onSwitchToSignup, returnTo }: LoginProps) {
               {formik.touched.password && formik.errors.password ? (
                 <div
                   id="login-password-error"
-                  className="text-destructive text-xs mt-1"
+                  role="alert"
+                  className="text-destructive text-sm mt-1"
                 >
                   {formik.errors.password}
                 </div>
@@ -145,7 +150,7 @@ export default function Login({ onSwitchToSignup, returnTo }: LoginProps) {
           <Button
             type="submit"
             disabled={formik.isSubmitting}
-            className="w-full flex justify-center hover:scale-[1.02] active:scale-[0.98]"
+            className="w-full"
           >
             {formik.isSubmitting ? t("Signing in...") : t("Sign in")}
           </Button>

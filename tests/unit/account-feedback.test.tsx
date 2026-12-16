@@ -123,7 +123,9 @@ it("rejects an incomplete save response without clearing entered address details
 it("reports missing location before requesting an address save", () => {
   const { container } = render(<AddressManager initialAddresses={[]} />);
   fireEvent.submit(container.querySelector("form")!);
-  expect(mocks.error).toHaveBeenCalledWith("Choose a location before saving.");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Choose a location before saving.",
+  );
   expect(mocks.fetch).not.toHaveBeenCalled();
 });
 

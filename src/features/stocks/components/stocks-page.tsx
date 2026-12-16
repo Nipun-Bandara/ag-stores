@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Suspense } from "react";
 import type { AuthenticatedUser } from "@/types/auth";
 import { getServerText, getLocaleContext } from "@/lib/i18n/server";
@@ -62,10 +63,10 @@ export async function StocksPage({
   const t = await getServerText();
   return (
     <section className="w-full min-w-0">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("Stocks")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {t("Check stock levels by category across your shops.")}
-      </p>
+      <PageHeader
+        title={t("Stocks")}
+        description={t("Check stock levels by category across your shops.")}
+      />
       <Suspense fallback={<StocksSkeleton />}>
         <StockContent user={user} searchParams={searchParams} />
       </Suspense>
@@ -124,7 +125,7 @@ async function StockContent({
       />
       <ProductPagination {...data} />
       {data.rows.length ? (
-        <Table>
+        <Table responsive>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Product")}</TableHead>
@@ -139,7 +140,10 @@ async function StockContent({
           <TableBody>
             {data.rows.map((row) => (
               <TableRow key={row.id}>
-                <TableCell className="min-w-40 whitespace-normal">
+                <TableCell
+                  mobileLabel={t("Product")}
+                  className="min-w-40 whitespace-normal"
+                >
                   <div className="font-medium">
                     {localizeBilingual(row.nameEn, row.nameSi, locale)}
                   </div>
@@ -152,16 +156,25 @@ async function StockContent({
                     {row.itemCode ? ` · ${row.itemCode}` : ""}
                   </div>
                 </TableCell>
-                <TableCell className="max-w-48 whitespace-normal">
+                <TableCell
+                  mobileLabel={t("Shop")}
+                  className="max-w-48 whitespace-normal"
+                >
                   {row.shop.name}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell
+                  mobileLabel={t("Stock")}
+                  className="text-right tabular-nums"
+                >
                   {quantity(row.stockQuantity, row.sellingUnit)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell
+                  mobileLabel={t("Low-stock threshold")}
+                  className="text-right tabular-nums"
+                >
                   {quantity(row.lowStockThreshold, row.sellingUnit)}
                 </TableCell>
-                <TableCell>
+                <TableCell mobileLabel={t("Status")}>
                   <div className="flex flex-wrap gap-1.5">
                     <Badge
                       variant={

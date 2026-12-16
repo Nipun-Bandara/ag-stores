@@ -95,7 +95,7 @@ export function WeightCartDialog({
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 max-w-full tabular-nums"
+          className="min-h-control tabular-nums"
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={t("Edit weight for {name}", { name: product.name })}
@@ -106,7 +106,7 @@ export function WeightCartDialog({
       ) : (
         <IconActionButton
           type="button"
-          variant="outline"
+          variant="default"
           aria-haspopup="dialog"
           aria-expanded={open}
           label={t("Add {name} to cart", { name: product.name })}
@@ -179,7 +179,7 @@ export function WeightCartDialog({
                 }}
               >
                 <SelectTrigger
-                  className="h-10 w-20 shrink-0 data-[size=default]:h-10"
+                  className="w-20 shrink-0"
                   aria-label={t("Weight unit for {name}", {
                     name: product.name,
                   })}
@@ -229,8 +229,8 @@ export function WeightCartDialog({
             {quantity ? (
               <IconActionButton
                 type="button"
-                variant="destructive"
-                className="text-white dark:text-black"
+                variant="ghost"
+                className="text-destructive"
                 label={t("Remove {name}", { name: product.name })}
                 onClick={() => {
                   remove(product.id);
@@ -247,7 +247,7 @@ export function WeightCartDialog({
             >
               {t("Cancel")}
             </Button>
-            <Button type="submit" variant="success" disabled={outOfStock}>
+            <Button type="submit" variant="default" disabled={outOfStock}>
               {t(quantity ? "Update cart" : "Add to cart")}
             </Button>
           </DialogFooter>

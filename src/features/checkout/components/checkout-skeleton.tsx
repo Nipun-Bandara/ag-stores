@@ -29,12 +29,12 @@ export function CheckoutProductsSkeleton({ count = 2 }: { count?: number }) {
 export function CheckoutSkeleton() {
   return (
     <div
-      className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
       aria-busy="true"
     >
       <div className="min-w-0 space-y-6">
-        <Card as="section" className="gap-0 p-5 sm:p-6">
-          <h2 className="text-xl font-black text-foreground">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
+          <h2 className="section-title text-foreground">
             <Text value="Delivery address " />
           </h2>
           <div className="mt-4 space-y-3" aria-hidden="true">
@@ -52,15 +52,15 @@ export function CheckoutSkeleton() {
             ))}
           </div>
         </Card>
-        <Card as="section" className="gap-0 p-5 sm:p-6">
-          <h2 className="text-xl font-black text-foreground">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
+          <h2 className="section-title text-foreground">
             <Text value="Review products " />
           </h2>
           <div className="mt-4 divide-y divide-border">
             <CheckoutProductsSkeleton />
           </div>
         </Card>
-        <Card as="section" className="gap-0 p-5 sm:p-6">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
           <Label
             htmlFor="loading-delivery-instructions"
             className="text-base font-bold text-foreground"
@@ -79,7 +79,7 @@ export function CheckoutSkeleton() {
         </Card>
       </div>
       <Card as="aside" className="h-fit min-w-0 gap-0 p-6">
-        <h2 className="text-xl font-black text-foreground">
+        <h2 className="section-title text-foreground">
           <Text value="Order summary" />
         </h2>
         <dl className="mt-6 space-y-4 text-sm">
@@ -113,7 +113,7 @@ export function CheckoutSkeleton() {
           <Text value="Prices, availability, stock, delivery fee, and total are recalculated by the server when you confirm. " />
         </p>
         <Button
-          variant="success"
+          variant="default"
           disabled
           className="mt-6 h-auto min-h-9 w-full whitespace-normal break-words py-2 text-center"
         >

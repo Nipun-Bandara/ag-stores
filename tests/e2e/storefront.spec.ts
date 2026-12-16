@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
     .getByLabel("Password", { exact: true })
     .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/products$/);
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test("customer catalog uses the shared workspace and lists available products", async ({
@@ -34,6 +34,7 @@ test("customer catalog uses the shared workspace and lists available products", 
 test("customer searches products and filters by category", async ({ page }) => {
   await page.goto("/products");
   await page.getByLabel("Search products").fill("ceylon black");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/search=ceylon/);
 
   await expect(page.getByText("Ceylon Tea", { exact: true })).toBeVisible();
@@ -44,6 +45,7 @@ test("customer searches products and filters by category", async ({ page }) => {
   await page
     .getByRole("option", { name: "Groceries · Colombo Fresh Market" })
     .click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/categoryId=/);
 
   await expect(page.getByText("Red Rice 1kg", { exact: true })).toBeVisible();
@@ -58,15 +60,11 @@ test("product and category details keep the customer sidebar", async ({
   await page
     .getByTestId("product-card")
     .filter({ hasText: "Ceylon Tea" })
-    .getByRole("link", { name: "Ceylon Tea" })
+    .getByRole("link", { name: "Ceylon Tea", exact: true })
     .click();
 
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Ceylon Tea" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Browse products" }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ceylon Tea" })).toBeVisible();
+  await expect(page.locator('[data-slot="sidebar"]').first()).toBeVisible();
 
   await page.getByRole("link", { name: "Beverages" }).click();
   await expect(
@@ -95,7 +93,7 @@ test("catalog and detail pages fit a mobile viewport", async ({ page }) => {
     .getByRole("link")
     .first()
     .click();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

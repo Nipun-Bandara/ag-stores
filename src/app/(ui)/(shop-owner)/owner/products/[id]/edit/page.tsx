@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -38,14 +39,14 @@ export default async function EditProductPage({
 
   return (
     <section className="mx-auto min-w-0 w-full max-w-5xl">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Edit product"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={"Update product information without changing its shop. "}
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"Edit product"} />}
+        description={
+          <Text
+            value={"Update product information without changing its shop. "}
+          />
+        }
+      />
       <ProductForm options={options} product={product} />
     </section>
   );

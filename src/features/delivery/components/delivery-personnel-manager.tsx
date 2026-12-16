@@ -111,7 +111,7 @@ function PersonnelForm({
   return (
     <Card className="gap-0 p-5">
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title">
           {person ? `Edit ${person.name}` : t("Create delivery account")}
         </h2>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -174,10 +174,7 @@ function PersonnelForm({
                 onValueChange={(value) => setAssignedShopId(value ?? "")}
                 required
               >
-                <SelectTrigger
-                  id={`delivery-shop-${suffix}`}
-                  className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-                >
+                <SelectTrigger id={`delivery-shop-${suffix}`} className="mt-2">
                   <SelectValue>
                     {(value) =>
                       shops.find((shop) => shop.id === value)?.name ??
@@ -211,10 +208,7 @@ function PersonnelForm({
                 onValueChange={(value) => setStatus(value ?? "ACTIVE")}
                 required
               >
-                <SelectTrigger
-                  id="delivery-status-new"
-                  className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-                >
+                <SelectTrigger id="delivery-status-new" className="mt-2">
                   <SelectValue>
                     {(value) => t(value === "INACTIVE" ? "Inactive" : "Active")}
                   </SelectValue>
@@ -228,7 +222,7 @@ function PersonnelForm({
           ) : null}
           <div className="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-1">
             <Button
-              variant="success"
+              variant="default"
               type="submit"
               disabled={pending || shops.length === 0}
               className="h-10"
@@ -343,13 +337,13 @@ export function DeliveryPersonnelManager({
         {temporaryPassword ? (
           <Card
             as="section"
-            className="mt-4 max-w-xl gap-0 bg-amber-50 p-4"
+            className="mt-4 max-w-xl gap-0 bg-warning/10 p-4"
             aria-label={t("Temporary password")}
           >
             <h3 className="font-semibold">
               <Text value={t("Temporary password")} />
             </h3>
-            <p className="mt-1 text-sm text-amber-900">
+            <p className="mt-1 text-sm text-warning">
               <Text
                 value={
                   "Share this securely. It is shown only for this creation response. "
@@ -364,10 +358,7 @@ export function DeliveryPersonnelManager({
       </div>
 
       <section aria-labelledby="delivery-personnel-list-heading">
-        <h2
-          id="delivery-personnel-list-heading"
-          className="text-lg font-semibold"
-        >
+        <h2 id="delivery-personnel-list-heading" className="section-title">
           <Text value={"Delivery personnel "} />
         </h2>
         {personnel.length ? (
@@ -434,22 +425,15 @@ export function DeliveryPersonnelManager({
                               ? "destructive"
                               : "success"
                           }
-                          className="text-white"
                           size="icon-sm"
                           type="button"
                           label={`${t(person.status === "ACTIVE" ? "Deactivate" : "Activate")} ${person.name}`}
                           disabled={pendingId === person.id}
                         >
                           {person.status === "ACTIVE" ? (
-                            <CircleX
-                              aria-hidden="true"
-                              className="stroke-white"
-                            />
+                            <CircleX aria-hidden="true" />
                           ) : (
-                            <CircleCheck
-                              aria-hidden="true"
-                              className="stroke-white"
-                            />
+                            <CircleCheck aria-hidden="true" />
                           )}
                         </IconActionButton>
                       </ConfirmAction>

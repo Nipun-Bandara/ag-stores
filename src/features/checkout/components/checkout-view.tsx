@@ -150,11 +150,11 @@ export function CheckoutView({
   return (
     <form
       onSubmit={submitOrder}
-      className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
     >
       <div className="space-y-6">
-        <Card as="section" className="gap-0 p-5 sm:p-6">
-          <h2 className="text-xl font-black text-foreground">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
+          <h2 className="section-title text-foreground">
             <Text value={"Delivery address "} />
           </h2>
           <RadioGroup
@@ -170,7 +170,7 @@ export function CheckoutView({
               >
                 <RadioGroupItem value={address.id} />
                 <span className="min-w-0 break-words">
-                  <span className="block font-bold text-foreground">
+                  <span className="block font-semibold text-foreground">
                     {address.label}
                   </span>
                   <span className="mt-1 block text-sm text-muted-foreground">
@@ -182,8 +182,8 @@ export function CheckoutView({
           </RadioGroup>
         </Card>
 
-        <Card as="section" className="gap-0 p-5 sm:p-6">
-          <h2 className="text-xl font-black text-foreground">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
+          <h2 className="section-title text-foreground">
             <Text value={"Review products "} />
           </h2>
           <div className="mt-4 divide-y" aria-busy={quotePending}>
@@ -198,10 +198,10 @@ export function CheckoutView({
               <div
                 key={item.productId}
                 data-testid="checkout-item"
-                className="flex justify-between gap-4 py-4"
+                className="flex flex-wrap justify-between gap-4 py-4"
               >
                 <div className="min-w-0">
-                  <p className="break-words font-bold text-foreground">
+                  <p className="break-words font-semibold text-foreground">
                     <BilingualText
                       english={item.name}
                       sinhala={item.nameSi ?? null}
@@ -223,10 +223,10 @@ export function CheckoutView({
           </div>
         </Card>
 
-        <Card as="section" className="gap-0 p-5 sm:p-6">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
           <Label
             htmlFor="deliveryInstructions"
-            className="text-base font-bold text-foreground"
+            className="text-base font-semibold text-foreground"
           >
             <Text value={t("Delivery instructions")} />{" "}
             <span className="font-normal">
@@ -244,12 +244,15 @@ export function CheckoutView({
         </Card>
       </div>
 
-      <Card as="aside" className="gap-0 h-fit p-6">
-        <h2 className="text-xl font-black text-foreground">
+      <Card as="aside" className="h-fit gap-0 p-4 sm:p-6 lg:sticky lg:top-4">
+        <h2 className="section-title text-foreground">
           <Text value={t("Order summary")} />
         </h2>
-        <dl className="mt-6 space-y-4 text-sm" aria-busy={quotePending}>
-          <div className="flex justify-between">
+        <dl
+          className="mt-4 space-y-4 text-sm tabular-nums"
+          aria-busy={quotePending}
+        >
+          <div className="flex flex-wrap gap-2 justify-between">
             <dt>
               <Text value={t("Subtotal")} />
             </dt>
@@ -263,7 +266,7 @@ export function CheckoutView({
               )}
             </dd>
           </div>
-          <div className="flex justify-between">
+          <div className="flex flex-wrap gap-2 justify-between">
             <dt>
               <Text value={t("Delivery fee")} />
             </dt>
@@ -277,11 +280,11 @@ export function CheckoutView({
               )}
             </dd>
           </div>
-          <div className="flex justify-between border-t pt-4 text-base font-black text-foreground">
+          <div className="flex flex-wrap gap-2 justify-between border-t pt-4 text-base font-semibold text-foreground">
             <dt>
               <Text value={t("Total")} />
             </dt>
-            <dd data-testid="checkout-total">
+            <dd aria-live="polite" data-testid="checkout-total">
               {quotePending ? (
                 <Skeleton aria-hidden="true" className="h-6 w-24" />
               ) : total ? (
@@ -292,14 +295,14 @@ export function CheckoutView({
             </dd>
           </div>
         </dl>
-        <Card className="mt-6 gap-0 bg-muted/50 p-4">
-          <span className="block font-bold">
+        <div className="mt-4 border-t pt-4">
+          <span className="block font-semibold">
             <Text value={t("Payment method")} />
           </span>
           <span className="mt-1 block text-muted-foreground">
             <Text value={"Cash on Delivery "} />
           </span>
-        </Card>
+        </div>
         <p className="mt-4 text-xs leading-5 text-muted-foreground">
           <Text
             value={
@@ -313,10 +316,10 @@ export function CheckoutView({
           </Alert>
         ) : null}
         <Button
-          variant="success"
+          variant="default"
           type="submit"
           disabled={pending || !quote || !!quoteError || quotePending}
-          className="mt-6 h-auto min-h-9 w-full whitespace-normal break-words py-2 text-center"
+          className="mt-4 min-h-11 w-full"
         >
           {pending ? t("Placing order…") : t("Confirm Cash on Delivery order")}
         </Button>

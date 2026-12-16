@@ -79,14 +79,13 @@ export function UserStatusControl({
       <IconActionButton
         label={pending ? t("Updating…") : `${action} ${userName}`}
         variant={nextStatus === "ACTIVE" ? "success" : "destructive"}
-        className="text-white"
         type="button"
         disabled={pending}
       >
         {nextStatus === "ACTIVE" ? (
           <CircleCheck aria-hidden="true" />
         ) : (
-          <CircleX aria-hidden="true" className="stroke-white" />
+          <CircleX aria-hidden="true" />
         )}
       </IconActionButton>
     </ConfirmAction>

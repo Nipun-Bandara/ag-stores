@@ -1,3 +1,4 @@
+import { orderIndicatorColor } from "@/features/orders/order-presentation";
 import { ArrowRight, Check, CircleX } from "lucide-react";
 import {
   Timeline,
@@ -12,7 +13,7 @@ import {
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { DateText } from "@/features/i18n/components/date-text";
 import { Text } from "@/features/i18n/components/text";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import type { getOwnerOrder } from "@/services/owner-order.service";
 
 type History = Awaited<ReturnType<typeof getOwnerOrder>>["statusHistory"];
@@ -56,7 +57,7 @@ export function OwnerOrderTimeline({ history }: { history: History }) {
                 <DateText value={event.createdAt} />
               </TimelineDate>
               <TimelineTitle className="flex flex-wrap items-center gap-1.5">
-                <Text value={orderStatusLabels[event.fromStatus]} />
+                <OrderStatusBadge status={event.fromStatus} />
                 <ArrowRight
                   className="size-3.5 shrink-0 text-muted-foreground"
                   aria-hidden="true"
@@ -64,10 +65,10 @@ export function OwnerOrderTimeline({ history }: { history: History }) {
                 <span className="sr-only">
                   <Text value="to" />
                 </span>
-                <Text value={orderStatusLabels[event.toStatus]} />
+                <OrderStatusBadge status={event.toStatus} />
               </TimelineTitle>
               <TimelineIndicator
-                className={`flex size-6 items-center justify-center border-0 group-data-[orientation=vertical]/timeline:-left-5 ${unsuccessful ? "bg-destructive/10 text-destructive" : "bg-primary text-primary-foreground"}`}
+                className={`flex size-6 items-center justify-center border-0 group-data-[orientation=vertical]/timeline:-left-5 ${orderIndicatorColor(event.toStatus)}`}
               >
                 <Icon className="size-3.5" aria-hidden="true" />
               </TimelineIndicator>

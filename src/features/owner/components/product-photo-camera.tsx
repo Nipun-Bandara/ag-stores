@@ -155,7 +155,7 @@ export function ProductPhotoCamera({
           </Button>
           <Button
             type="button"
-            variant="success"
+            variant="default"
             disabled={!ready || capturing}
             onClick={capture}
           >

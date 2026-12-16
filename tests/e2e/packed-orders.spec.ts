@@ -1,3 +1,4 @@
+import { mobileForTestAccount } from "./helpers/accounts";
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { expect, test } from "@playwright/test";
@@ -31,6 +32,7 @@ test.beforeAll(async () => {
         email,
         passwordHash: await hashPassword("ChangeMe123!"),
         role: UserRole.SHOP_OWNER,
+        preferredLanguage: "EN",
       },
     })
   ).id;
@@ -147,7 +149,9 @@ test("owner previews, saves and finalizes a packed KG order", async ({
   page,
 }) => {
   await page.goto("/auth");
-  await page.getByLabel("Email or phone").fill(email);
+  await page
+    .locator("#login-identifier")
+    .fill(await mobileForTestAccount(email));
   await page.locator("#login-password").fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/owner$/);

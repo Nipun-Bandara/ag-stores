@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { getReturnQueue } from "@/services/order-return.service";
 import { requireRole } from "@/lib/auth/server";
@@ -56,17 +57,15 @@ export async function ReturnQueuePage({
   ];
   return (
     <section className="w-full min-w-0">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        {t("Returns and refunds")}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {t(
+      <PageHeader
+        title={t("Returns and refunds")}
+        description={t(
           staff
             ? "Record returns from the delivered order. Approved refunds can be recorded as paid after handing cash to the customer."
             : "Review returned goods before approving refunds and any stock restoration.",
         )}
-      </p>
-      <form className="mt-6 flex flex-wrap items-end gap-3">
+      />
+      <form className="mt-6 filter-toolbar sm:grid-cols-[14rem_auto] sm:justify-items-start">
         <Label className="block w-full sm:w-56" htmlFor="return-status">
           {t("Status")}
           <Select
@@ -75,10 +74,7 @@ export async function ReturnQueuePage({
             key={status}
             defaultValue={status}
           >
-            <SelectTrigger
-              id="return-status"
-              className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-            >
+            <SelectTrigger id="return-status" className="mt-2">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -90,9 +86,7 @@ export async function ReturnQueuePage({
             </SelectContent>
           </Select>
         </Label>
-        <Button type="submit" className="h-10" variant="outline">
-          {t("Apply filter")}
-        </Button>
+        <Button type="submit">{t("Apply filter")}</Button>
       </form>
       <ProductPagination
         page={data.page}
@@ -101,7 +95,7 @@ export async function ReturnQueuePage({
         total={data.total}
       />
       {data.records.length ? (
-        <Table>
+        <Table responsive>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Product")}</TableHead>
@@ -114,7 +108,10 @@ export async function ReturnQueuePage({
           <TableBody>
             {data.records.map((record) => (
               <TableRow key={record.id}>
-                <TableCell className="min-w-40 whitespace-normal">
+                <TableCell
+                  mobileLabel={t("Product")}
+                  className="min-w-40 whitespace-normal"
+                >
                   <p className="font-medium">
                     {localizeBilingual(
                       record.orderItem.product.nameEn,
@@ -126,12 +123,14 @@ export async function ReturnQueuePage({
                     {record.order.shop.name}
                   </p>
                 </TableCell>
-                <TableCell>{record.order.customer.name}</TableCell>
-                <TableCell>
+                <TableCell mobileLabel={t("Customer")}>
+                  {record.order.customer.name}
+                </TableCell>
+                <TableCell mobileLabel={t("Quantity")}>
                   {record.quantity}{" "}
                   {t(record.orderItem.sellingUnit === "KG" ? "kg" : "units")}
                 </TableCell>
-                <TableCell>
+                <TableCell mobileLabel={t("Refund")}>
                   LKR {record.refundAmount}
                   <p className="mt-1 text-xs text-muted-foreground">
                     {t(
@@ -145,7 +144,7 @@ export async function ReturnQueuePage({
                     )}
                   </p>
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell mobileLabel={t("Actions")} className="text-right">
                   <Link
                     href={routePath(
                       `${staff ? "/staff" : "/owner"}/orders/${record.orderId}#returns`,

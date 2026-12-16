@@ -126,10 +126,7 @@ function CategoryForm({
               onValueChange={(value) => setShopId(value ?? "")}
               required
             >
-              <SelectTrigger
-                id="shopId"
-                className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-              >
+              <SelectTrigger id="shopId" className="mt-2">
                 <SelectValue>
                   {(value) =>
                     shops.find((shop) => shop.id === value)?.name ??
@@ -169,7 +166,7 @@ function CategoryForm({
         />
         <div className="flex flex-wrap gap-2 md:col-span-2 lg:col-span-1 lg:flex-col lg:items-stretch">
           <Button
-            variant="success"
+            variant="default"
             type="submit"
             disabled={pending || shops.length === 0}
             className="h-10"
@@ -275,7 +272,7 @@ export function CategoryManager({
         />
       )}
       <section aria-labelledby="category-list-heading">
-        <h2 id="category-list-heading" className="text-lg font-semibold">
+        <h2 id="category-list-heading" className="section-title">
           <Text value={"Categories "} />
         </h2>
 
@@ -361,20 +358,12 @@ export function CategoryManager({
                               ? "destructive"
                               : "success"
                           }
-                          className={
-                            category.status === "ACTIVE"
-                              ? "text-white [html.dark_&]:text-black"
-                              : undefined
-                          }
                           type="button"
                           label={`${t(category.status === "ACTIVE" ? "Deactivate" : "Activate")} ${localizeBilingual(category.nameEn, category.nameSi, locale)}`}
                           disabled={pendingId === category.id}
                         >
                           {category.status === "ACTIVE" ? (
-                            <CircleX
-                              aria-hidden="true"
-                              className="stroke-white [html.dark_&]:stroke-black"
-                            />
+                            <CircleX aria-hidden="true" />
                           ) : (
                             <CircleCheck aria-hidden="true" />
                           )}

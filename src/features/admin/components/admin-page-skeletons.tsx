@@ -39,7 +39,7 @@ function Heading({
 }) {
   return (
     <header>
-      <h1 className="text-3xl font-semibold tracking-tight">
+      <h1 className="page-title">
         <Text value={title} />
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -51,7 +51,7 @@ function Heading({
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <h2 className="text-lg font-semibold">
+    <h2 className="section-title">
       <Text value={children} />
     </h2>
   );
@@ -255,7 +255,7 @@ function ShopFormPlaceholder({ editing = false }: { editing?: boolean }) {
             )}
             <Text value="Open for customer orders" />
           </div>
-          <Button disabled variant="success" className="h-10">
+          <Button disabled variant="default" className="h-10">
             <Text value={editing ? "Save shop" : "Create shop"} />
           </Button>
         </div>
@@ -576,7 +576,7 @@ export function AdminDeliveryPersonnelSkeleton() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <FieldPlaceholder label="Assigned shop" />
           <StaticSelect label="Status" value="Active" />
-          <Button disabled variant="success" className="h-10 w-fit self-end">
+          <Button disabled variant="default" className="h-10 w-fit self-end">
             <Text value="Create delivery account" />
           </Button>
         </div>

@@ -110,10 +110,7 @@ export function OwnerOrderStatusActions({
               if (value && available.includes(value)) setNextStatus(value);
             }}
           >
-            <SelectTrigger
-              id="owner-order-status"
-              className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-            >
+            <SelectTrigger id="owner-order-status" className="mt-2">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false} className="min-w-0">

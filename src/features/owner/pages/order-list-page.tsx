@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -22,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Card } from "@/components/ui/card";
+import { SummaryCard } from "@/components/ui/card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -71,32 +72,31 @@ export async function OrderWorkspacePage({
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Orders"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={
-            "Review incoming orders and move them through shop preparation. "
-          }
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"Orders"} />}
+        description={
+          <Text
+            value={
+              "Review incoming orders and move them through shop preparation. "
+            }
+          />
+        }
+      />
 
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
         {dashboard.summaries.map((summary) => (
-          <Card key={summary.key} className="gap-0 p-4">
-            <p className="text-xs font-medium text-muted-foreground">
-              <Text value={summary.label} />
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{summary.count}</p>
-          </Card>
+          <SummaryCard
+            key={summary.key}
+            label={<Text value={summary.label} />}
+            value={summary.count}
+          />
         ))}
       </div>
 
-      <Card className="gap-0 mt-6 p-4 sm:p-5">
+      <div className="mt-6">
         <form
           key={JSON.stringify(filters)}
-          className="grid items-start gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4"
+          className="filter-toolbar sm:grid-cols-2 xl:grid-cols-4"
         >
           <Label className="min-w-0 text-sm font-medium" htmlFor="status">
             <Text value={"Status "} />
@@ -105,10 +105,7 @@ export async function OrderWorkspacePage({
               items={statusOptions}
               defaultValue={filters.status ?? ""}
             >
-              <SelectTrigger
-                id="status"
-                className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-              >
+              <SelectTrigger id="status" className="mt-2">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} className="min-w-0">
@@ -131,7 +128,7 @@ export async function OrderWorkspacePage({
               name="customer"
               defaultValue={filters.customer ?? ""}
               placeholder={t("Name, email, or phone")}
-              className="mt-1.5 h-10 w-full"
+              className="mt-2"
             />
           </Label>
           <Label className="min-w-0 text-sm font-medium" htmlFor="orderNumber">
@@ -141,10 +138,10 @@ export async function OrderWorkspacePage({
               name="orderNumber"
               defaultValue={filters.orderNumber ?? ""}
               placeholder={t("Full order number")}
-              className="mt-1.5 h-10 w-full font-mono"
+              className="mt-2 font-mono"
             />
           </Label>
-          <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:justify-end xl:col-span-4">
+          <div className="action-group sm:col-span-2 sm:justify-end xl:col-span-4">
             <Button type="submit" className="h-10 sm:min-w-32">
               <Text value={"Apply filters "} />
             </Button>
@@ -159,7 +156,7 @@ export async function OrderWorkspacePage({
             </Link>
           </div>
         </form>
-      </Card>
+      </div>
       {!parsed.success ? (
         <Alert variant="destructive" role="alert" className="mt-3">
           <Text

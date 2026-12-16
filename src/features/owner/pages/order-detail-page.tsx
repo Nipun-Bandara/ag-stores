@@ -16,12 +16,11 @@ import { notFound } from "next/navigation";
 import { UserRole } from "@/generated/prisma/client";
 import { OwnerOrderStatusActions } from "@/features/owner/components/owner-order-status-actions";
 import { OwnerOrderReceipt } from "@/features/owner/components/owner-order-receipt";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import { requireRole } from "@/lib/auth/server";
 import { getOwnerOrder, OwnerOrderError } from "@/services/owner-order.service";
 import { orderIdSchema } from "@/validations/order";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -73,9 +72,7 @@ export async function OrderDetailWorkspacePage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <OwnerOrderReceipt order={order} cashier={user.name} />
-          <Badge variant="secondary">
-            <Text value={orderStatusLabels[order.status]} />
-          </Badge>
+          <OrderStatusBadge status={order.status} />
         </div>
       </div>
 
@@ -118,7 +115,7 @@ export async function OrderDetailWorkspacePage({
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,1fr)]">
         <Card as="section" className="min-w-0 gap-0 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Customer and delivery"} />
           </h2>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -160,7 +157,7 @@ export async function OrderDetailWorkspacePage({
         </Card>
 
         <Card as="section" className="min-w-0 gap-0 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Payment summary"} />
           </h2>
           <dl className="mt-4 space-y-3 text-sm">
@@ -221,7 +218,7 @@ export async function OrderDetailWorkspacePage({
 
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,1fr)]">
         <Card as="section" className="min-w-0 gap-0 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Products"} />
           </h2>
           <div className="mt-3 divide-y divide-border">
@@ -267,7 +264,7 @@ export async function OrderDetailWorkspacePage({
         </Card>
 
         <Card as="section" className="min-w-0 gap-0 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Status history"} />
           </h2>
           <OwnerOrderTimeline history={order.statusHistory} />

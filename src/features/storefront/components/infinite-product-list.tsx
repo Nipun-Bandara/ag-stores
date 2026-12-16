@@ -227,7 +227,7 @@ export function InfiniteProductList({
   return (
     <div className="md:hidden" data-testid="infinite-product-list">
       {products.length > 0 ? (
-        <div className="grid gap-x-6">
+        <div className="mt-4 grid gap-4">
           {products.map((product) => (
             <ProductCard
               key={product.id}

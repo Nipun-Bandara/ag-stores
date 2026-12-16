@@ -78,7 +78,11 @@ function ProductInputField({
         aria-describedby={error ? `${props.id}-error` : undefined}
       />
       {error ? (
-        <p id={`${props.id}-error`} className="mt-1 text-xs text-destructive">
+        <p
+          id={`${props.id}-error`}
+          role="alert"
+          className="mt-1 text-sm text-destructive"
+        >
           {String(error)}
         </p>
       ) : null}
@@ -143,7 +147,11 @@ export function ProductForm({
   } = formik.values;
   const fieldError = (name: keyof ProductFormValues) =>
     formik.touched[name] && typeof formik.errors[name] === "string" ? (
-      <p id={`${name}-error`} className="mt-1 text-xs text-destructive">
+      <p
+        id={`${name}-error`}
+        role="alert"
+        className="mt-1 text-sm text-destructive"
+      >
         {String(formik.errors[name])}
       </p>
     ) : null;
@@ -336,7 +344,7 @@ export function ProductForm({
       onSubmit={formik.handleSubmit}
       noValidate
     >
-      <h2 className="text-lg font-semibold sm:col-span-6 lg:col-span-12">
+      <h2 className="section-title sm:col-span-6 lg:col-span-12">
         <Text value="Product details" />
       </h2>
       {product ? (
@@ -382,7 +390,7 @@ export function ProductForm({
                   ? "shopId-error"
                   : undefined
               }
-              className="mt-1.5 h-10 w-full data-[size=default]:h-10"
+              className="mt-2"
             >
               <SelectValue>
                 {(value) =>
@@ -428,7 +436,7 @@ export function ProductForm({
                 ? "categoryId-error"
                 : undefined
             }
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
+            className="mt-2"
           >
             <SelectValue>
               {(value) => {
@@ -494,7 +502,7 @@ export function ProductForm({
           }}
         />
       </div>
-      <h2 className="text-lg font-semibold sm:col-span-6 lg:col-span-12">
+      <h2 className="section-title sm:col-span-6 lg:col-span-12">
         <Text value="Selling setup" />
       </h2>
       <div className="min-w-0 sm:col-span-6 lg:col-span-4">
@@ -546,7 +554,7 @@ export function ProductForm({
                 ? "sellingUnit-error"
                 : undefined
             }
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
+            className="mt-2"
           >
             <SelectValue />
           </SelectTrigger>
@@ -603,7 +611,7 @@ export function ProductForm({
           />
         )}
       </div>
-      <h2 className="text-lg font-semibold sm:col-span-6 lg:col-span-12">
+      <h2 className="section-title sm:col-span-6 lg:col-span-12">
         <Text value="Price and inventory" />
       </h2>
       <div className="min-w-0 sm:col-span-2 lg:col-span-4">
@@ -654,7 +662,7 @@ export function ProductForm({
         }}
         setup={pricingSetup}
       />
-      <h2 className="text-lg font-semibold sm:col-span-6 lg:col-span-12">
+      <h2 className="section-title sm:col-span-6 lg:col-span-12">
         <Text value="Optional details" />
       </h2>
       <Label
@@ -855,7 +863,7 @@ export function ProductForm({
       ) : null}
       <div className="flex flex-wrap gap-3 sm:col-span-6 lg:col-span-12">
         <Button
-          variant="success"
+          variant="default"
           type="submit"
           disabled={pending || categories.length === 0}
           className="h-10"

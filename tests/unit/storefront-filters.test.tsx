@@ -105,3 +105,24 @@ it("shows the filters the page now uses after Back or a link", () => {
   expect(screen.getByRole("combobox")).toHaveTextContent("Beverages");
   expect(nav.push).not.toHaveBeenCalled();
 });
+
+it("clears both fields, resets pagination and preserves locale and page size", () => {
+  window.history.replaceState(
+    {},
+    "",
+    "/si/products?search=tea&categoryId=beverages-id&page=3&pageSize=48&loaded=4",
+  );
+  render(
+    <StorefrontFilters
+      {...props}
+      initialSearch="tea"
+      initialCategoryId="beverages-id"
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+  expect(screen.getByLabelText("Search products")).toHaveValue("");
+  expect(screen.getByRole("combobox")).toHaveTextContent("All categories");
+  expect(nav.push).toHaveBeenCalledWith("/si/products?pageSize=48", {
+    scroll: false,
+  });
+});

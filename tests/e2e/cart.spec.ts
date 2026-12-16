@@ -12,8 +12,26 @@ test("customer manages a cart and continues to checkout", async ({ page }) => {
     .getByLabel("Password", { exact: true })
     .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/products$/);
+  await expect(page).toHaveURL(/\/home$/);
 
+  // Use the browser cookie jar for the production session on localhost.
+  const addressStatus = await page.evaluate(async () => {
+    const addresses = await fetch("/api/account/addresses");
+    if (!addresses.ok || (await addresses.json()).data.length)
+      return addresses.status;
+    const saved = await fetch("/api/account/addresses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        label: "Home",
+        address: "10 Cart Lane",
+        latitude: 6.927079,
+        longitude: 79.861244,
+      }),
+    });
+    return saved.status;
+  });
+  expect([200, 201]).toContain(addressStatus);
   await page.goto("/products");
   const rice = page
     .getByTestId("product-card")
@@ -73,7 +91,7 @@ test("zero-stock products cannot be added", async ({ page }) => {
     .getByLabel("Password", { exact: true })
     .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/products$/);
+  await expect(page).toHaveURL(/\/home$/);
   await page.goto("/products");
   const product = page
     .getByTestId("product-card")

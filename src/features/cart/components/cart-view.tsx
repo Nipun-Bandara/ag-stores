@@ -6,7 +6,7 @@ import { useLocale, useText } from "@/features/i18n/components/locale-provider";
 import { Text } from "@/features/i18n/components/text";
 import { BilingualText } from "@/features/i18n/components/bilingual-text";
 
-import { Trash2 } from "lucide-react";
+import { Trash2, ArrowRight, ShoppingCart } from "lucide-react";
 
 import Link from "next/link";
 
@@ -22,6 +22,7 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { localizeBilingual } from "@/lib/i18n/config";
@@ -36,6 +37,9 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
     return (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ShoppingCart aria-hidden />
+          </EmptyMedia>
           <EmptyTitle>
             <Text value={"Your cart is empty "} />
           </EmptyTitle>
@@ -55,7 +59,7 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
   }
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section
         aria-label={t("Cart items")}
         aria-busy={quotePending}
@@ -79,13 +83,13 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
                   data-testid="cart-item"
                   className="min-w-0 gap-0 py-0"
                 >
-                  <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5 sm:p-5">
+                  <div className="grid grid-cols-[4rem_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5 sm:p-5">
                     <ImageWithFallback
                       src={item.imageUrl}
                       alt={name}
                       fallback={name.charAt(0)}
                       sizes="(min-width: 640px) 96px, 80px"
-                      className="aspect-square w-20 rounded-lg sm:w-24"
+                      className="aspect-square w-16 rounded-lg sm:w-24"
                     />
                     <div className="min-w-0">
                       <div className="flex items-start justify-between gap-3">
@@ -96,19 +100,16 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
                           />
                         </h2>
                         <IconActionButton
-                          variant="destructive"
+                          variant="ghost"
                           type="button"
                           onClick={() => remove(item.id)}
-                          className="shrink-0 text-white [html.dark_&]:text-black"
+                          className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           label={t("Remove {name}", { name })}
                         >
-                          <Trash2
-                            aria-hidden="true"
-                            className="stroke-white [html.dark_&]:stroke-black"
-                          />
+                          <Trash2 aria-hidden="true" />
                         </IconActionButton>
                       </div>
-                      <div className="mt-3 min-w-0 border-t border-border/60 pt-3 break-words">
+                      <div className="mt-1 min-w-0 break-words">
                         {line ? (
                           <ProductPrice
                             regularPrice={line.regularPrice}
@@ -131,7 +132,7 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-4 border-t border-border/60 bg-muted/20 px-4 py-4 sm:px-5">
+                  <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-4 border-t border-border/60 bg-muted/20 px-4 py-4 sm:px-5">
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-muted-foreground">
                         <Text value="Quantity" />
@@ -155,7 +156,7 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
                             : "—"}
                       </p>
                       {line?.savings && line.savings !== "0.00" ? (
-                        <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        <p className="mt-1 text-xs font-medium text-success">
                           {t("Line savings")}: LKR {line.savings}
                         </p>
                       ) : null}
@@ -165,20 +166,23 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
               );
             })}
       </section>
-      <Card as="aside" className="h-fit min-w-0 gap-0 p-4 sm:p-5">
+      <Card as="aside" className="h-fit gap-0 p-4 sm:p-6 lg:sticky lg:top-4">
         {quoteError ? (
-          <p role="alert" className="text-destructive">
+          <p
+            role="alert"
+            className="mb-4 rounded-lg bg-destructive/10 p-3 text-destructive"
+          >
             {t(quoteError)}
           </p>
         ) : null}
-        <h2 className="text-lg font-semibold text-foreground">
+        <h2 className="section-title text-foreground">
           <Text value={t("Summary")} />
         </h2>
-        <div className="mt-4 flex flex-wrap justify-between gap-2 border-b pb-3 font-bold text-foreground">
+        <div className="mt-4 flex flex-wrap justify-between gap-2 border-b pb-3 text-base tabular-nums font-semibold text-foreground">
           <span>
             <Text value={t("Subtotal")} />
           </span>
-          <span data-testid="cart-subtotal">
+          <span aria-live="polite" data-testid="cart-subtotal">
             {quote ? (
               `LKR ${quote.subtotal}`
             ) : quotePending ? (
@@ -198,9 +202,8 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
               : `/auth?returnTo=${encodeURIComponent("/checkout")}`
           }
           className={buttonVariants({
-            variant: "success",
-            className:
-              "mt-3 flex h-auto min-h-9 w-full justify-center whitespace-normal break-words py-2 text-center",
+            variant: "default",
+            className: "mt-4 min-h-11 w-full",
           })}
         >
           {signedIn ? (
@@ -208,6 +211,7 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
           ) : (
             <Text value="Sign in to check out" />
           )}
+          <ArrowRight aria-hidden />
         </Link>
         <ConfirmAction
           title={t("Clear cart")}
@@ -218,9 +222,9 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
           onConfirm={clear}
         >
           <Button
-            variant="destructive"
+            variant="ghost"
             type="button"
-            className="mt-3 w-full text-white no-underline [html.dark_&]:text-black"
+            className="mt-2 w-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           >
             <Text value={"Clear cart "} />
           </Button>
@@ -233,8 +237,8 @@ export function CartView({ signedIn = true }: { signedIn?: boolean }) {
 function CartItemSkeleton() {
   return (
     <Card className="min-w-0 gap-0 py-0" aria-hidden="true">
-      <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5 sm:p-5">
-        <Skeleton className="size-20 rounded-lg sm:size-24" />
+      <div className="grid grid-cols-[4rem_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5 sm:p-5">
+        <Skeleton className="size-16 rounded-lg sm:size-24" />
         <div className="min-w-0 space-y-3">
           <Skeleton className="h-6 w-2/3" />
           <div className="space-y-2 border-t border-border/60 pt-3">

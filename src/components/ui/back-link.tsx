@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export function navigationLinkClassName(className?: string): string {
   return cn(
     buttonVariants({ variant: "ghost" }),
-    "m-0 flex h-auto min-h-9 w-fit min-w-0 max-w-full justify-start whitespace-normal p-0 text-left text-foreground no-underline hover:bg-transparent hover:text-primary",
+    "m-0 flex h-auto min-h-control w-fit min-w-0 max-w-full justify-start whitespace-normal p-0 text-left text-foreground no-underline hover:bg-transparent hover:text-primary",
     className,
   );
 }
@@ -23,10 +23,7 @@ export function BackLink({
   ...props
 }: ComponentProps<typeof Link>) {
   return (
-    <Link
-      {...props}
-      className={navigationLinkClassName(className)}
-    >
+    <Link {...props} className={navigationLinkClassName(className)}>
       <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
       {children}
     </Link>

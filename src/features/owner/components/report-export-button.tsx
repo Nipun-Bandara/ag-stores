@@ -141,10 +141,7 @@ export function ReportExportButton({ report }: { report: OwnerReportsView }) {
             items={formats}
             disabled={pending}
           >
-            <SelectTrigger
-              id="report-export-format"
-              className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-            >
+            <SelectTrigger id="report-export-format" className="mt-2">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false} className="min-w-0">

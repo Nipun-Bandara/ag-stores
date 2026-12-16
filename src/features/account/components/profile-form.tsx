@@ -182,7 +182,7 @@ export function ProfileForm({ user }: { user: AuthenticatedUser }) {
         >
           <SelectTrigger
             id="profile-preferredLanguage"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
+            className="mt-2"
             onBlur={() =>
               void formik.setFieldTouched("preferredLanguage", true)
             }
@@ -205,7 +205,7 @@ export function ProfileForm({ user }: { user: AuthenticatedUser }) {
           </p>
         </div>
       ) : null}
-      <Button variant="success" type="submit" disabled={formik.isSubmitting}>
+      <Button variant="default" type="submit" disabled={formik.isSubmitting}>
         {formik.isSubmitting ? t("Saving…") : t("Save profile")}
       </Button>
     </form>

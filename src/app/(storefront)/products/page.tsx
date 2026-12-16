@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { parseLoadedPages, parseProductPage } from "@/lib/product-pagination";
 import { Text } from "@/features/i18n/components/text";
 import { ProductPagination } from "@/features/products/components/product-pagination";
@@ -77,19 +78,13 @@ export default async function ProductsPage({
     { value: "", label: copy.allCategories },
     ...categories.map((item) => ({
       value: item.id,
-      label: localizeBilingual(item.nameEn, item.nameSi, locale),
+      label: `${localizeBilingual(item.nameEn, item.nameSi, locale)} · ${item.shopName}`,
     })),
   ];
 
   return (
-    <section className="min-w-0 w-full pb-28 md:pb-0">
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        {copy.allProducts}
-      </h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        {copy.searchDescription}
-      </p>
-      {/* Plain wrapper: a clipped, rounded card here cut off the field corners. */}
+    <section className="min-w-0 w-full max-md:has-[[data-slot=cart-bar]]:pb-32">
+      <PageHeader title={copy.allProducts} />
       <div className="mt-5">
         <StorefrontFilters
           categoryOptions={categoryOptions}
@@ -105,10 +100,12 @@ export default async function ProductsPage({
         </p>
       ) : null}
       {/* Phones scroll through pages instead of using numbered pagination. */}
-      <div className="max-md:hidden">
-        <ProductPagination {...products} />
-      </div>
-      <div className="mt-1">
+      {products.total > 0 && (
+        <div className="max-md:hidden">
+          <ProductPagination {...products} />
+        </div>
+      )}
+      <div className="max-md:mt-4">
         <ProductGrid
           products={products.products}
           locale={locale}
@@ -129,7 +126,7 @@ export default async function ProductsPage({
         locale={locale}
         localizedRoute={localizedRoute}
       />
-      {products.total > 0 ? (
+      {products.pageCount > 1 ? (
         <div className="max-md:hidden">
           <ProductPagination {...products} compact />
         </div>

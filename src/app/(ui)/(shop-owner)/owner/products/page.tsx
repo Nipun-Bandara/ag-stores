@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { parseProductPage } from "@/lib/product-pagination";
 import { ProductPagination } from "@/features/products/components/product-pagination";
 import { getServerText } from "@/lib/i18n/server";
@@ -20,7 +21,6 @@ import {
   productSearchSchema,
 } from "@/validations/product";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -72,34 +72,25 @@ export default async function OwnerProductsPage({
 
   return (
     <section className="min-w-0 w-full">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            <Text value={"Products"} />
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            <Text
-              value={
-                "Manage product details, availability, prices, and stock. "
-              }
-            />
-          </p>
-        </div>
-        <Link
-          href="/owner/products/new"
-          className={buttonVariants({ variant: "default", className: "" })}
-        >
-          <Text value={"Add product "} />
-        </Link>
-      </div>
-      <Card className="gap-0 mt-8 p-5">
+      <PageHeader
+        title={<Text value="Products" />}
+        description={
+          <Text value="Manage product details, availability, prices, and stock." />
+        }
+        actions={
+          <Link href="/owner/products/new" className={buttonVariants()}>
+            <Text value="Add product" />
+          </Link>
+        }
+      />
+      <div className="mt-6">
         <ProductFilters
           categories={options.categories}
           initialSearch={search?.success ? search.data : ""}
           initialCategoryId={category?.success ? category.data : ""}
           initialInventoryStatus={inventory?.success ? inventory.data : ""}
         />
-      </Card>
+      </div>
       <ProductPagination {...products} />
       <ProductList
         key={JSON.stringify([filters, products.page, products.pageSize])}

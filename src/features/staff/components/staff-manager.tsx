@@ -148,7 +148,7 @@ export function StaffManager({ data }: { data: StaffManagement }) {
           </EmptyHeader>
         </Empty>
       )}
-      <h2 className="text-lg font-semibold">{t("Order staff accounts")}</h2>
+      <h2 className="section-title">{t("Order staff accounts")}</h2>
       {data.staff.length ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.staff.map((person) => (
@@ -205,7 +205,6 @@ export function StaffManager({ data }: { data: StaffManagement }) {
                       variant={
                         person.status === "ACTIVE" ? "destructive" : "success"
                       }
-                      className="text-white [&_svg]:text-white"
                     >
                       {person.status === "ACTIVE" ? (
                         <CircleX />
@@ -298,7 +297,7 @@ function StaffForm({
   });
   return (
     <Card className="gap-0 p-4 sm:p-5">
-      <h2 className="text-lg font-semibold">
+      <h2 className="section-title">
         {t(person ? "Edit staff account" : "Create order staff account")}
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -348,10 +347,7 @@ function StaffForm({
                 void formik.setFieldValue("assignedShopId", value ?? "")
               }
             >
-              <SelectTrigger
-                id="staff-shop"
-                className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-              >
+              <SelectTrigger id="staff-shop" className="mt-2">
                 <SelectValue>
                   {(value) =>
                     data.shops.find((shop) => shop.id === value)?.name ??
@@ -372,7 +368,7 @@ function StaffForm({
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4">
           <Button
             type="submit"
-            variant="success"
+            variant="default"
             className="h-10"
             disabled={formik.isSubmitting}
           >

@@ -9,7 +9,7 @@ export function WorkspaceProfile({ user }: { user: AuthenticatedUser }) {
   return (
     <div className="min-w-0 w-full max-w-3xl space-y-6">
       <Card as="section" className="min-w-0 gap-0 p-4 sm:p-6">
-        <h1 className="text-2xl font-semibold">
+        <h1 className="page-title">
           <Text value="My profile" />
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -21,7 +21,7 @@ export function WorkspaceProfile({ user }: { user: AuthenticatedUser }) {
         <ProfileForm user={user} />
       </Card>
       <Card as="section" id="password" className="min-w-0 gap-0 p-4 sm:p-6">
-        <h2 className="text-xl font-semibold">
+        <h2 className="section-title">
           <Text value="Change password" />
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">

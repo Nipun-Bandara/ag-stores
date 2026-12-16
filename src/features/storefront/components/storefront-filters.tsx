@@ -67,9 +67,9 @@ export function StorefrontFilters({
     }));
   }
 
-  function apply() {
+  function apply(values = state.values) {
     const params = new URLSearchParams(window.location.search);
-    for (const [name, value] of Object.entries(state.values)) {
+    for (const [name, value] of Object.entries(values)) {
       const normalized = value.trim();
       if (normalized) params.set(name, normalized);
       else params.delete(name);
@@ -87,7 +87,7 @@ export function StorefrontFilters({
   return (
     <form
       role="search"
-      className="grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-4"
+      className="filter-toolbar max-sm:gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]"
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();
@@ -105,7 +105,7 @@ export function StorefrontFilters({
           value={state.values.search}
           maxLength={180}
           placeholder={copy.searchPlaceholder}
-          className="mt-1.5 h-10 w-full font-normal text-foreground placeholder:text-muted-foreground"
+          className="mt-2 font-normal text-foreground placeholder:text-muted-foreground"
           onChange={(event) => setValue("search", event.currentTarget.value)}
         />
       </div>
@@ -122,7 +122,7 @@ export function StorefrontFilters({
           <SelectTrigger
             id="categoryId"
             className={cn(
-              "mt-1.5 h-10 w-full font-normal data-[size=default]:h-10",
+              "mt-2 font-normal",
               state.values.categoryId
                 ? "text-foreground"
                 : "text-muted-foreground",
@@ -144,14 +144,33 @@ export function StorefrontFilters({
           </SelectContent>
         </Select>
       </div>
-      <Button
-        type="submit"
-        className="h-10 w-full sm:w-auto"
-        disabled={pending}
-      >
-        {pending ? <Spinner className="size-4" /> : <Search aria-hidden />}
-        {searchLabel ?? t("Search")}
-      </Button>
+      <div className="action-group sm:col-span-2 lg:col-span-1">
+        <Button
+          type="submit"
+          className="flex-1 sm:flex-none"
+          disabled={pending}
+        >
+          {pending ? <Spinner className="size-4" /> : <Search aria-hidden />}
+          {searchLabel ?? t("Search")}
+        </Button>
+        {(initialSearch ||
+          initialCategoryId ||
+          state.values.search ||
+          state.values.categoryId) && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              const values = { search: "", categoryId: "" };
+              setState({ values, serverKey });
+              apply(values);
+            }}
+          >
+            {t("Clear")}
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

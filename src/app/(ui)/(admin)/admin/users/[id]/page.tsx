@@ -52,9 +52,7 @@ export default async function AdminUserDetailPage({
           <p className="text-sm text-muted-foreground">
             <Text value={"Account details"} />
           </p>
-          <h1 className="mt-1 break-words text-3xl font-semibold tracking-tight">
-            {user.name}
-          </h1>
+          <h1 className="mt-1 break-words page-title">{user.name}</h1>
           <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
             {user.id}
           </p>
@@ -89,7 +87,7 @@ export default async function AdminUserDetailPage({
 
       <div className="mt-6 grid items-start gap-4 xl:grid-cols-2">
         <Card as="section" className="min-w-0 gap-0 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Identity and access"} />
           </h2>
           <dl className="mt-4 grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">
@@ -114,7 +112,7 @@ export default async function AdminUserDetailPage({
         </Card>
 
         <Card as="section" className="min-w-0 gap-0 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Account activity"} />
           </h2>
           <dl className="mt-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-3">
@@ -151,7 +149,7 @@ export default async function AdminUserDetailPage({
 
       {user.assignedShop || user.ownedShops.length ? (
         <Card as="section" className="min-w-0 gap-0 mt-4 p-4 sm:p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Shop relationships"} />
           </h2>
           <div className="mt-3 grid gap-4 text-sm sm:grid-cols-2">

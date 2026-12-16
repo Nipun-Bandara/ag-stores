@@ -16,7 +16,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { Card } from "@/components/ui/card";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 
 interface BatchActionOrder {
   id: string;
@@ -131,7 +131,7 @@ export function DeliveryBatchActions({
       as="section"
       className="min-w-0 gap-0 border border-border p-4 ring-0 sm:p-5"
     >
-      <h2 className="text-lg font-semibold">
+      <h2 className="section-title">
         <Text value={t("Batch actions")} />
       </h2>
       {status === "PENDING" ? (
@@ -224,7 +224,7 @@ export function DeliveryBatchActions({
                   {order.sequence} · {order.customerFirstName}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {t(orderStatusLabels[order.status])}
+                  <OrderStatusBadge status={order.status} />
                 </p>
               </div>
               {order.status === "OUT_FOR_DELIVERY" ? (
@@ -253,10 +253,7 @@ export function DeliveryBatchActions({
                       label={`${t("Mark failed")} · ${order.customerFirstName}`}
                       disabled={pending !== ""}
                     >
-                      <CircleX
-                        aria-hidden="true"
-                        className="stroke-white [html.dark_&]:stroke-current"
-                      />
+                      <CircleX aria-hidden="true" />
                     </IconActionButton>
                   </ConfirmAction>
                 </div>

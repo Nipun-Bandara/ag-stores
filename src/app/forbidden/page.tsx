@@ -9,7 +9,7 @@ export default function ForbiddenPage() {
         <p className="text-sm font-medium tracking-widest text-muted-foreground uppercase">
           403
         </p>
-        <h1 className="mt-3 text-3xl font-semibold">
+        <h1 className="mt-3 page-title">
           <Text value={"Access denied"} />
         </h1>
         <p className="mt-3 text-muted-foreground">

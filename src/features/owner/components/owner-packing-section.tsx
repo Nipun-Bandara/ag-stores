@@ -176,7 +176,7 @@ export function OwnerPackingSection({ order }: { order: Order }) {
   const kgItems = order.items.filter((item) => item.sellingUnit === "KG");
   return (
     <Card as="section" className="gap-0 mt-6 p-4 sm:p-5">
-      <h2 className="text-lg font-semibold">
+      <h2 className="section-title">
         <Text value="KG packing" />
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">

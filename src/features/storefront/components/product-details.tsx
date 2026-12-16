@@ -75,11 +75,7 @@ export function ProductDetails({
         />
       </Card>
       <section className="min-w-0">
-        {inDialog ? null : (
-          <h1 className="break-words text-2xl font-semibold leading-snug tracking-tight text-foreground sm:text-3xl">
-            {name}
-          </h1>
-        )}
+        {inDialog ? null : <h1 className="break-words page-title">{name}</h1>}
         {/* Stock on the left, category on the right; a long category name
             wraps in its own column instead of dropping to a new line. */}
         <div
@@ -133,7 +129,7 @@ export function ProductDetails({
               stockQuantity: product.stockQuantity,
               imageUrl: product.imageUrl,
             }}
-            className="h-10 px-6"
+            className="w-full sm:w-auto px-6"
           />
         </div>
       </section>

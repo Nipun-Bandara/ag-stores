@@ -66,7 +66,7 @@ function Heading({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">
+      <h1 className="page-title">
         <Text value={title} />
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -78,7 +78,7 @@ function Heading({
 
 function SectionTitle({ title }: { title: string }) {
   return (
-    <h2 className="text-lg font-semibold">
+    <h2 className="section-title">
       <Text value={title} />
     </h2>
   );
@@ -110,7 +110,7 @@ function Field({
             className="mt-1.5 min-h-28 w-full"
           />
         ) : (
-          <Input disabled defaultValue={value} className="mt-1.5 h-10 w-full" />
+          <Input disabled defaultValue={value} className="mt-2" />
         )}
       </Label>
     </div>
@@ -123,7 +123,7 @@ function StaticSelect({ label, value }: { label: string; value: string }) {
       <Label className="block text-sm font-medium">
         <Text value={label} />
         <Select disabled value="static">
-          <SelectTrigger className="mt-1.5 h-10 w-full data-[size=default]:h-10">
+          <SelectTrigger className="mt-2">
             <SelectValue>
               <Text value={value} />
             </SelectValue>
@@ -166,11 +166,7 @@ function DateFilter({
           </p>
         </>
       ) : (
-        <Button
-          disabled
-          variant="outline"
-          className="mt-1.5 h-10 w-full justify-between"
-        >
+        <Button disabled variant="outline" className="mt-2 justify-between">
           <Text value="Select date" />
           <CalendarDays aria-hidden="true" />
         </Button>

@@ -200,7 +200,7 @@ export function OwnerOrderReceipt({
           </Button>
           <Button
             type="button"
-            variant="success"
+            variant="default"
             disabled={!ready}
             onClick={print}
           >

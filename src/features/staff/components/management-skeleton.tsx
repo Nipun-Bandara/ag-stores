@@ -21,7 +21,7 @@ function DataSkeleton() {
 export function StaffManagementSkeleton() {
   return (
     <section className="w-full min-w-0">
-      <h1 className="text-3xl font-semibold tracking-tight">
+      <h1 className="page-title">
         <Text value="Order staff" />
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -34,7 +34,7 @@ export function StaffManagementSkeleton() {
 export function ReturnsSkeleton() {
   return (
     <section className="w-full min-w-0">
-      <h1 className="text-3xl font-semibold tracking-tight">
+      <h1 className="page-title">
         <Text value="Returns and refunds" />
       </h1>
       <DataSkeleton />

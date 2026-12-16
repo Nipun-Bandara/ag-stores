@@ -108,8 +108,8 @@ export function AuthenticatedShell({
       <SidebarProvider>
         <AppSidebar locale={locale} localizedRoute={localizedRoute} />
         <SidebarInset>
-          <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b border-sidebar-border">
-            <div className="flex min-w-0 w-full items-center gap-2 px-4 lg:px-6">
+          <header className="flex bg-card h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b border-sidebar-border">
+            <div className="flex min-w-0 w-full items-center gap-1 px-3 sm:gap-2 sm:px-4 lg:px-6">
               <SidebarTrigger
                 className={cn("-ml-1", hasMobileTabs && "max-md:hidden")}
               />
@@ -124,7 +124,7 @@ export function AuthenticatedShell({
                   )}
                   data-testid="mobile-brand"
                   aria-label="AG Stores"
-                  className="flex shrink-0 items-center gap-2 whitespace-nowrap font-bold text-foreground no-underline md:hidden"
+                  className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-bold text-foreground no-underline md:hidden"
                 >
                   <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-[11px] text-primary-foreground">
                     AG
@@ -132,7 +132,7 @@ export function AuthenticatedShell({
                   AG Stores
                 </Link>
               ) : null}
-              <div className="ml-auto flex items-center gap-2 sm:gap-3">
+              <div className="ml-auto flex items-center gap-1 sm:gap-3">
                 {/* Signed-out visitors on tablet and desktop see how to sign in;
                     phones use the Account tab. Hidden while the session loads
                     so signed-in users never see it flash. */}

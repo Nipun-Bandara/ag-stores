@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -18,16 +19,16 @@ export default async function AddressesPage() {
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Delivery addresses "} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={
-            "Save delivery locations and choose the default used at checkout. "
-          }
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"Delivery addresses "} />}
+        description={
+          <Text
+            value={
+              "Save delivery locations and choose the default used at checkout. "
+            }
+          />
+        }
+      />
       <AddressManager initialAddresses={addresses} />
     </section>
   );

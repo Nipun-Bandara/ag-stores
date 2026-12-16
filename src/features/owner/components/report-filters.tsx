@@ -33,9 +33,10 @@ export function ReportFilters({
   return (
     <form
       method="get"
-      className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"
+      className="filter-toolbar sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"
     >
       <DatePickerInput
+        showHint={false}
         key={`from-${resetKey}`}
         name="from"
         id="report-from"
@@ -43,6 +44,7 @@ export function ReportFilters({
         initialDate={from}
       />
       <DatePickerInput
+        showHint={false}
         key={`to-${resetKey}`}
         name="to"
         id="report-to"
@@ -58,10 +60,7 @@ export function ReportFilters({
           value={status}
           onValueChange={(value) => setStatus(value ?? "")}
         >
-          <SelectTrigger
-            id="report-status"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-          >
+          <SelectTrigger id="report-status" className="mt-2">
             <SelectValue>
               {(value) =>
                 value && value in orderStatusLabels
@@ -80,7 +79,7 @@ export function ReportFilters({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-1 xl:pt-6.5">
+      <div className="action-group sm:col-span-2 xl:col-span-1">
         <Button type="submit" className="h-10">
           {t("Apply filters")}
         </Button>

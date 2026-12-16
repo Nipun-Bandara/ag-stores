@@ -4,17 +4,12 @@ import { Text } from "@/features/i18n/components/text";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import type { listCustomerOrders } from "@/services/customer-order.service";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 type CustomerOrders = Awaited<ReturnType<typeof listCustomerOrders>>;
 type CustomerOrderSummary = CustomerOrders["activeOrders"][number];
@@ -34,9 +29,7 @@ function OrderCard({ order }: { order: CustomerOrderSummary }) {
           </p>
         </div>
         <div className="max-w-1/2 text-right">
-          <Badge variant="success" className="max-w-full whitespace-normal">
-            <Text value={orderStatusLabels[order.status]} />
-          </Badge>
+          <OrderStatusBadge status={order.status} />
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -45,7 +38,9 @@ function OrderCard({ order }: { order: CustomerOrderSummary }) {
           <CountNoun count={order.itemCount} singular="item" plural="items" />
         </p>
         <div className="text-right">
-          <p className="font-semibold tabular-nums">LKR {order.total}</p>
+          <p className="text-base font-semibold tabular-nums">
+            LKR {order.total}
+          </p>
           {order.packingRequired ? (
             <p className="text-xs text-muted-foreground">
               <Text
@@ -59,7 +54,7 @@ function OrderCard({ order }: { order: CustomerOrderSummary }) {
           ) : null}
         </div>
       </div>
-      <div className="mt-auto flex items-end justify-between gap-3 pt-3">
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t pt-3">
         <div className="min-w-0 text-xs text-muted-foreground">
           <p>
             <Text value="Ordered" /> <DateText value={order.createdAt} />
@@ -71,28 +66,19 @@ function OrderCard({ order }: { order: CustomerOrderSummary }) {
             </p>
           ) : null}
         </div>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Link
-                href={`/account/orders/${order.id}`}
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "icon",
-                  className: "shrink-0",
-                })}
-              >
-                <ArrowUpRight aria-hidden="true" />
-                <span className="sr-only">
-                  <Text value="View order details" />
-                </span>
-              </Link>
-            }
-          />
-          <TooltipContent>
+        <Link
+          href={`/account/orders/${order.id}`}
+          className={buttonVariants({
+            variant: "outline",
+            size: "sm",
+            className: "shrink-0",
+          })}
+        >
+          <ArrowUpRight aria-hidden="true" />
+          <span>
             <Text value="View order details" />
-          </TooltipContent>
-        </Tooltip>
+          </span>
+        </Link>
       </div>
     </Card>
   );
@@ -117,7 +103,7 @@ function OrderSection({
       <div className="flex items-center gap-2">
         <h2
           id={`${title.replaceAll(" ", "-").toLowerCase()}-heading`}
-          className="text-xl font-semibold"
+          className="section-title"
         >
           <Text value={title} />
         </h2>

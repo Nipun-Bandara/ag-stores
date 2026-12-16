@@ -39,6 +39,7 @@ export default async function RootLayout({
           attribute="class"
           defaultTheme="system"
           enableSystem
+          disableTransitionOnChange
           {...(nonce ? { nonce } : {})}
         >
           <LocaleProvider locale={locale}>

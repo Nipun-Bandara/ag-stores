@@ -29,7 +29,7 @@ export function ProductTile({
   return (
     <article
       data-testid="product-tile"
-      className="flex w-36 shrink-0 snap-start flex-col sm:w-44"
+      className="flex w-40 shrink-0 snap-start flex-col rounded-xl bg-card p-2 ring-1 ring-inset ring-border sm:w-48"
     >
       <div className="relative">
         <Link
@@ -45,7 +45,7 @@ export function ProductTile({
             className="aspect-square w-full rounded-xl text-xs"
           />
         </Link>
-        <div className="absolute bottom-2 right-2 rounded-lg bg-background shadow-sm">
+        <div className="absolute bottom-2 right-2 max-w-[calc(100%-1rem)] rounded-lg bg-background shadow-sm">
           <AddToCartButton
             compact
             locale={locale}
@@ -56,8 +56,8 @@ export function ProductTile({
       </div>
       {/* Fixed slots (two-line name, two-line price, badge at the bottom)
           keep every tile in a row the same height. */}
-      <div className="flex flex-1 flex-col">
-        <h3 className="mt-2 line-clamp-2 min-h-[2lh] break-words text-sm font-medium leading-snug">
+      <div className="flex flex-1 flex-col p-1">
+        <h3 className="mt-2 line-clamp-2 min-h-[2lh] break-words text-sm font-semibold leading-snug">
           <Link
             href={href}
             className="text-foreground no-underline hover:text-primary"

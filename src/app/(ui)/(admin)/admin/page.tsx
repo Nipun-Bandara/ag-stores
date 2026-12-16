@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -12,7 +13,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, SummaryCard } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { AdminOrderChart } from "@/features/admin/components/admin-order-chart";
 import { DateText } from "@/features/i18n/components/date-text";
@@ -91,33 +92,22 @@ export default async function AdminDashboardPage() {
 
   return (
     <section className="min-w-0 w-full space-y-6">
-      <header>
-        <p className="text-sm text-muted-foreground">{user.name}</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          {t("Administration dashboard")}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t("Monitor orders, shops, and account access across the platform.")}
-        </p>
-      </header>
-
+      <PageHeader
+        eyebrow={user.name}
+        title={t("Administration dashboard")}
+        description={t(
+          "Monitor orders, shops, and account access across the platform.",
+        )}
+      />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map(({ label, value, detail, icon: Icon }) => (
-          <Card key={label} className="min-w-0 gap-0 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-medium text-muted-foreground">
-                {t(label)}
-              </p>
-              <Icon
-                className="size-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </div>
-            <p className="mt-2 break-words text-2xl font-semibold tabular-nums">
-              {value}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">{t(detail)}</p>
-          </Card>
+          <SummaryCard
+            key={label}
+            label={t(label)}
+            value={value}
+            detail={t(detail)}
+            icon={<Icon className="size-5" aria-hidden />}
+          />
         ))}
       </div>
 
@@ -158,7 +148,7 @@ export default async function AdminDashboardPage() {
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 id="order-activity-heading" className="text-lg font-semibold">
+              <h2 id="order-activity-heading" className="section-title">
                 {t("Order activity")}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -190,7 +180,7 @@ export default async function AdminDashboardPage() {
           aria-labelledby="fulfilment-heading"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="fulfilment-heading" className="text-lg font-semibold">
+            <h2 id="fulfilment-heading" className="section-title">
               {t("Current fulfilment")}
             </h2>
             <Badge variant="info">
@@ -223,7 +213,7 @@ export default async function AdminDashboardPage() {
           className="min-w-0 gap-0 p-4 sm:p-5"
           aria-labelledby="account-overview-heading"
         >
-          <h2 id="account-overview-heading" className="text-lg font-semibold">
+          <h2 id="account-overview-heading" className="section-title">
             {t("Accounts and access")}
           </h2>
           <dl className="mt-3 grid grid-cols-2 gap-3">
@@ -276,7 +266,7 @@ export default async function AdminDashboardPage() {
           className="min-w-0 gap-0 p-4 sm:p-5"
           aria-labelledby="cancellations-heading"
         >
-          <h2 id="cancellations-heading" className="text-lg font-semibold">
+          <h2 id="cancellations-heading" className="section-title">
             {t("Recent customer cancellations")}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">

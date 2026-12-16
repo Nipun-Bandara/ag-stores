@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { AuditLogPagination } from "@/features/admin/components/audit-log-pagination";
 import { auditLogFiltersSchema } from "@/validations/audit-log";
 import Link from "next/link";
@@ -45,16 +46,16 @@ export default async function AdminAuditLogsPage({
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Audit logs"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={"Recent sensitive administrative and business actions. "}
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"Audit logs"} />}
+        description={
+          <Text
+            value={"Recent sensitive administrative and business actions. "}
+          />
+        }
+      />
       <Card className="mt-6 min-w-0 gap-0 overflow-hidden py-0">
-        <Table>
+        <Table responsive>
           <TableHeader>
             <TableRow>
               <TableHead>
@@ -98,19 +99,31 @@ export default async function AdminAuditLogsPage({
               const view = presentAuditLog(log, t);
               return (
                 <TableRow key={log.id} data-testid="audit-log-row">
-                  <TableCell className="whitespace-nowrap align-top">
+                  <TableCell
+                    mobileLabel={t("Time")}
+                    className="whitespace-nowrap align-top"
+                  >
                     <DateText value={log.createdAt} />
                   </TableCell>
-                  <TableCell className="min-w-64 max-w-md whitespace-normal align-top">
+                  <TableCell
+                    mobileLabel={t("Activity")}
+                    className="min-w-64 max-w-md whitespace-normal align-top"
+                  >
                     <p className="font-medium">{view.action}</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {view.summary}
                     </p>
                   </TableCell>
-                  <TableCell className="min-w-36 max-w-52 whitespace-normal break-words align-top">
+                  <TableCell
+                    mobileLabel={t("Changed by")}
+                    className="min-w-36 max-w-52 whitespace-normal break-words align-top"
+                  >
                     {view.actor}
                   </TableCell>
-                  <TableCell className="min-w-40 max-w-64 whitespace-normal break-words align-top">
+                  <TableCell
+                    mobileLabel={t("Affected record")}
+                    className="min-w-40 max-w-64 whitespace-normal break-words align-top"
+                  >
                     {view.entityHref ? (
                       <Link
                         href={view.entityHref}
@@ -125,7 +138,10 @@ export default async function AdminAuditLogsPage({
                       {view.entityType}
                     </p>
                   </TableCell>
-                  <TableCell className="text-right align-top">
+                  <TableCell
+                    mobileLabel={t("Details")}
+                    className="text-right align-top"
+                  >
                     <AuditLogDetails log={log} />
                   </TableCell>
                 </TableRow>

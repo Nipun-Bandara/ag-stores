@@ -101,7 +101,7 @@ export function DatePickerInput({
         name={name}
         value={selected ? format(selected, "yyyy-MM-dd") : ""}
       />
-      <InputGroup className="mt-1.5 h-10">
+      <InputGroup className="mt-2">
         <InputGroupInput
           ref={inputRef}
           id={`${id}-input`}
@@ -132,7 +132,7 @@ export function DatePickerInput({
             }
           }}
         />
-        <InputGroupAddon align="inline-end" className="pr-2">
+        <InputGroupAddon align="inline-end" className="p-0">
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
               render={
@@ -140,7 +140,8 @@ export function DatePickerInput({
                   type="button"
                   variant="ghost"
                   id={`${id}-picker`}
-                  size="icon-xs"
+                  size="icon-sm"
+                  className="size-10"
                   aria-label={t("Select date")}
                 >
                   <CalendarDays aria-hidden="true" />
