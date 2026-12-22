@@ -4,8 +4,9 @@ import { useText } from "@/features/i18n/components/locale-provider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CircleCheck, CircleX } from "lucide-react";
+import { toast } from "sonner";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import { Alert } from "@/components/ui/alert";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 
 export function AdminShopStatusControl({
   shopId,
@@ -20,12 +21,10 @@ export function AdminShopStatusControl({
   const router = useRouter();
   const [isActive, setIsActive] = useState(initialIsActive);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
   const action = isActive ? t("Deactivate") : t("Activate");
 
   async function changeStatus() {
     setPending(true);
-    setError(undefined);
     const response = await fetch(`/api/admin/shops/${shopId}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -38,23 +37,45 @@ export function AdminShopStatusControl({
         })
       : {};
     if (!response?.ok || typeof payload.data?.isActive !== "boolean") {
-      setError(t(payload.error?.message ?? "Unable to update shop status."));
+      const message = t(
+        payload.error?.message ?? "Unable to update shop status.",
+      );
+      toast.error(message);
     } else {
       setIsActive(payload.data.isActive);
+      toast.success(
+        t(
+          payload.data.isActive
+            ? "{name} was activated."
+            : "{name} was deactivated.",
+          { name: shopName },
+        ),
+      );
       router.refresh();
     }
     setPending(false);
+    return Boolean(response?.ok && typeof payload.data?.isActive === "boolean");
   }
 
   return (
-    <div>
+    <ConfirmAction
+      title={t(isActive ? "Deactivate shop" : "Activate shop")}
+      description={t(
+        isActive
+          ? "Deactivate {name}? Customers will no longer be able to order from this shop."
+          : "Activate {name} to make the shop available again?",
+        { name: shopName },
+      )}
+      confirmLabel={action}
+      variant={isActive ? "destructive" : "success"}
+      onConfirm={changeStatus}
+    >
       <IconActionButton
         label={pending ? t("Updating…") : `${action} ${shopName}`}
         variant={isActive ? "destructive" : "success"}
         size="icon-sm"
         type="button"
         disabled={pending}
-        onClick={changeStatus}
       >
         {isActive ? (
           <CircleX aria-hidden="true" />
@@ -62,11 +83,6 @@ export function AdminShopStatusControl({
           <CircleCheck aria-hidden="true" />
         )}
       </IconActionButton>
-      {error ? (
-        <Alert variant="destructive" role="alert" className="mt-2">
-          {error}
-        </Alert>
-      ) : null}
-    </div>
+    </ConfirmAction>
   );
 }

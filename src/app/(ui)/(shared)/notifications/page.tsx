@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -17,16 +18,16 @@ export default async function NotificationsPage() {
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Notifications"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={
-            "Follow important updates for orders relevant to your account. "
-          }
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"Notifications"} />}
+        description={
+          <Text
+            value={
+              "Follow important updates for orders relevant to your account. "
+            }
+          />
+        }
+      />
       <NotificationCenter role={user.role} initialData={notifications} />
     </section>
   );

@@ -21,7 +21,7 @@ shadcn/ui conventions, PostgreSQL, Prisma, and Zod.
 2. Create the local environment file:
 
    ```bash
-   cp.env.example .env.example .env
+   cp .env.example .env
    ```
 
    Delivery maps are disabled by default. To enable Mapbox visualization, set
@@ -29,22 +29,27 @@ shadcn/ui conventions, PostgreSQL, Prisma, and Zod.
    `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` beginning with `pk.`. Never use a Mapbox
    secret token (`sk.*`) in a `NEXT_PUBLIC_*` variable.
 
+   Product photo uploads additionally require server-only Supabase Storage
+   configuration; follow [product photo setup](docs/product-photos.md).
+
 3. Update `DATABASE_URL` in `.env`, then generate the Prisma client:
 
    ```bash
    npm run db:generate
    ```
 
-4. Apply migrations once models have been added:
+4. Apply migrations. The product search migration enables the `pg_trgm`
+   extension, so the migrating role needs permission to create extensions
+   (available by default on Neon, Supabase and local PostgreSQL). Existing databases must first follow the staged identity check/backfill in [mobile accounts](docs/mobile-accounts.md):
 
    ```bash
-   npm run db:migrate
+   npm run db:migrate:deploy
    ```
 
 5. Load the idempotent development seed:
 
    ```bash
-   npm run db:seed
+   ALLOW_DEV_SEED=1 npm run db:seed
    ```
 
 6. Start the development server:
@@ -66,11 +71,15 @@ npm run test:e2e
 npm run format:check
 ```
 
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and a
+production build on every push and pull request, plus the integration tests
+against a PostgreSQL service.
+
 Database integration tests require a migrated and seeded PostgreSQL database:
 
 ```bash
 DATABASE_URL="<test-database-url>" npm run db:migrate:deploy
-DATABASE_URL="<test-database-url>" npm run db:seed
+DATABASE_URL="<test-database-url>" ALLOW_DEV_SEED=1 npm run db:seed
 TEST_DATABASE_URL="<test-database-url>" npm run test:db
 ```
 
@@ -125,3 +134,9 @@ the saved customer address, and calculates approximate straight-line distance
 with the Haversine formula. The radius is therefore a geographic eligibility
 check, not a road-distance or travel-time estimate. Rejected checkout attempts
 roll back their temporary stock reservations.
+
+### Product selling units and identifiers
+
+Stage 1 supports shop-scoped text item codes/barcodes, UNIT/KG quantities, exact line rounding and snapshotted order units. See [product pricing and packing](docs/product-pricing-and-packing.md) for migration instructions, decisions, test setup and manual acceptance steps. Apply migrations without resetting the database before starting this version.
+
+Stage 2 adds up to four quantity-discount tiers with shared exact pricing, authoritative line quotes and historical price snapshots. Stage 3 records actual KG packing, reconciles reserved stock and finalizes the cash-on-delivery amount. See the migrations and acceptance checks in [product pricing and packing](docs/product-pricing-and-packing.md).

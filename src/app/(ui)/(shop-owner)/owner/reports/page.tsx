@@ -1,10 +1,12 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { BilingualText } from "@/features/i18n/components/bilingual-text";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
 
 import { UserRole } from "@/generated/prisma/client";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
+import { ReportExportButton } from "@/features/owner/components/report-export-button";
 import { ReportFilters } from "@/features/owner/components/report-filters";
 import { requireRole } from "@/lib/auth/server";
 import { getOwnerReports } from "@/services/owner-report.service";
@@ -18,7 +20,7 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
-import { Card } from "@/components/ui/card";
+import { Card, SummaryCard } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,6 +43,7 @@ function first(value: string | string[] | undefined) {
 export default async function OwnerReportsPage({
   searchParams,
 }: OwnerReportsPageProps) {
+  const t = await getServerText();
   const user = await requireRole(UserRole.SHOP_OWNER, "/owner/reports");
   const query = await searchParams;
   const rawFilters = {
@@ -59,25 +62,21 @@ export default async function OwnerReportsPage({
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Reports"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={
-            "Basic order, revenue, delivery, product, and stock reporting for your shops. "
-          }
-        />
-      </p>
-
-      <Card className="gap-0 mt-8 p-5">
+      <PageHeader
+        title={<Text value="Reports" />}
+        description={
+          <Text value="Basic order, revenue, delivery, product, and stock reporting for your shops." />
+        }
+        actions={<ReportExportButton report={reports} />}
+      />
+      <div className="mt-6">
         <ReportFilters
           key={`${reports.filters.from}:${reports.filters.to}:${reports.filters.status ?? ""}`}
           from={reports.filters.from}
           to={reports.filters.to}
           initialStatus={reports.filters.status}
         />
-      </Card>
+      </div>
       {!parsed.success ? (
         <Alert variant="destructive" role="alert" className="mt-3">
           <Text
@@ -101,27 +100,23 @@ export default async function OwnerReportsPage({
           ],
           ["failed", "Failed deliveries", reports.summary.failedDeliveries],
         ].map(([key, label, value]) => (
-          <Card
+          <SummaryCard
             key={key}
             data-testid={`owner-report-${key}`}
-            className="gap-0 p-4"
-          >
-            <p className="text-xs font-medium text-muted-foreground">
-              <Text value={String(label)} />
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{value}</p>
-          </Card>
+            label={<Text value={String(label)} />}
+            value={value}
+          />
         ))}
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Card as="section" className="gap-0 p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Daily orders and revenue"} />
           </h2>
           {reports.dailyOrders.length ? (
             <div className="mt-4 overflow-x-auto">
-              <Table className="min-w-full text-left text-sm">
+              <Table responsive className="min-w-full text-left text-sm">
                 <TableHeader className="border-b text-muted-foreground">
                   <TableRow>
                     <TableHead className="py-2 font-medium">
@@ -138,9 +133,13 @@ export default async function OwnerReportsPage({
                 <TableBody className="divide-y">
                   {reports.dailyOrders.map((metric) => (
                     <TableRow key={metric.date} data-testid="daily-report-row">
-                      <TableCell className="py-3">{metric.date}</TableCell>
-                      <TableCell className="py-3">{metric.orders}</TableCell>
-                      <TableCell className="py-3">
+                      <TableCell mobileLabel={t("Date")} className="py-3">
+                        {metric.date}
+                      </TableCell>
+                      <TableCell mobileLabel={t("Orders")} className="py-3">
+                        {metric.orders}
+                      </TableCell>
+                      <TableCell mobileLabel={t("Revenue")} className="py-3">
                         LKR {revenueByDate.get(metric.date) ?? "0.00"}
                       </TableCell>
                     </TableRow>
@@ -160,7 +159,7 @@ export default async function OwnerReportsPage({
         </Card>
 
         <Card as="section" className="gap-0 p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Orders by status"} />
           </h2>
           {reports.ordersByStatus.length ? (
@@ -171,7 +170,7 @@ export default async function OwnerReportsPage({
                   className="flex justify-between gap-4 py-3 text-sm"
                 >
                   <span>
-                    <Text value={orderStatusLabels[metric.status]} />
+                    <OrderStatusBadge status={metric.status} />
                   </span>
                   <span className="font-semibold">{metric.orders}</span>
                 </li>
@@ -189,14 +188,14 @@ export default async function OwnerReportsPage({
         </Card>
 
         <Card as="section" className="gap-0 p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Best-selling products"} />
           </h2>
           {reports.bestSellingProducts.length ? (
             <ol className="mt-4 divide-y">
               {reports.bestSellingProducts.map((product) => (
                 <li
-                  key={product.productId}
+                  key={`${product.productId}:${product.sellingUnit ?? "UNIT"}`}
                   className="flex justify-between gap-4 py-3 text-sm"
                 >
                   <span>
@@ -211,7 +210,11 @@ export default async function OwnerReportsPage({
                     </span>
                   </span>
                   <span className="font-semibold">
-                    {product.quantitySold} <Text value={"sold "} />
+                    {product.quantitySold}{" "}
+                    <Text
+                      value={product.sellingUnit === "KG" ? "kg" : "units"}
+                    />{" "}
+                    <Text value={"sold "} />
                   </span>
                 </li>
               ))}
@@ -230,7 +233,7 @@ export default async function OwnerReportsPage({
         </Card>
 
         <Card as="section" className="gap-0 p-5">
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value={"Low-stock products"} />
           </h2>
           {reports.lowStockProducts.length ? (
@@ -252,7 +255,14 @@ export default async function OwnerReportsPage({
                     </span>
                   </span>
                   <span>
-                    {product.stockQuantity} / {product.lowStockThreshold}
+                    {product.stockQuantity}{" "}
+                    <Text
+                      value={product.sellingUnit === "KG" ? "kg" : "units"}
+                    />{" "}
+                    / {product.lowStockThreshold}{" "}
+                    <Text
+                      value={product.sellingUnit === "KG" ? "kg" : "units"}
+                    />
                   </span>
                 </li>
               ))}

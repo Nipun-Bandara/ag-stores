@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -24,28 +25,26 @@ export default async function AdminShopsPage() {
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Shop management"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={
-            "Create shops, assign owners, and control customer availability. "
-          }
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"Shop management"} />}
+        description={
+          <Text value={"Manage shop details and customer availability."} />
+        }
+      />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <section aria-labelledby="create-shop-heading">
-          <h2 id="create-shop-heading" className="mb-4 text-lg font-semibold">
-            <Text value={"Create shop "} />
-          </h2>
-          <AdminShopForm owners={management.owners} />
-        </section>
+      <div className="mt-8 space-y-8">
+        {management.shops.length === 0 ? (
+          <section aria-labelledby="create-shop-heading">
+            <h2 id="create-shop-heading" className="mb-4 section-title">
+              <Text value={"Create shop "} />
+            </h2>
+            <AdminShopForm owners={management.owners} />
+          </section>
+        ) : null}
 
         <section aria-labelledby="shops-heading">
           <div className="flex items-center justify-between gap-4">
-            <h2 id="shops-heading" className="text-lg font-semibold">
+            <h2 id="shops-heading" className="section-title">
               <Text value={"Shops "} />
             </h2>
             <p className="text-sm text-muted-foreground">

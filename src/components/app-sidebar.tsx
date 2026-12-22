@@ -5,9 +5,9 @@ import { Text } from "@/features/i18n/components/text";
 import * as React from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  BadgeCheck,
   Bell,
   ChevronsUpDown,
+  LogIn,
   LogOut,
   SquareTerminal,
   User,
@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/context/AuthContext";
 import {
+  getGuestNavGroups,
   getNavGroupsForRole,
   ICONS_MAP,
   isNavItemActive,
@@ -52,6 +53,7 @@ function AppLogo() {
       <SidebarMenuItem>
         <SidebarMenuButton
           size="lg"
+          tabIndex={-1}
           className="hover:bg-transparent pointer-events-none data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
         >
           <Avatar className="size-8 rounded-lg">
@@ -202,8 +204,8 @@ function NavUser({
                 }}
                 className="cursor-pointer"
               >
-                <BadgeCheck className="mr-2 h-4 w-4" />
-                <Text value={"Profile "} />
+                <User className="mr-2 h-4 w-4" />
+                <Text value="My profile" />
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
@@ -237,6 +239,34 @@ function NavUser({
   );
 }
 
+/** Footer action for visitors browsing the storefront without an account. */
+function GuestSignIn({ href }: { href: string }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          size="lg"
+          tooltip="Sign in"
+          render={
+            <Link
+              href={href}
+              onClick={() => {
+                if (isMobile) setOpenMobile(false);
+              }}
+            />
+          }
+        >
+          <LogIn />
+          <span className="font-medium">
+            <Text value="Sign in or register" />
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
 export function AppSidebar({
   locale,
   localizedRoute,
@@ -248,7 +278,8 @@ export function AppSidebar({
   const { user } = useAuth();
   const pathname = usePathname();
 
-  const navGroups = getNavGroupsForRole(user?.role).map((group) => ({
+  const groups = user ? getNavGroupsForRole(user.role) : getGuestNavGroups();
+  const navGroups = groups.map((group) => ({
     id: group.id,
     label: translate(locale, group.label),
     items: group.items.map((item) => ({
@@ -259,7 +290,23 @@ export function AppSidebar({
     })),
   }));
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <Sidebar collapsible="icon" {...props}>
+        <SidebarHeader>
+          <AppLogo />
+        </SidebarHeader>
+        <SidebarContent>
+          <NavMain groups={navGroups} />
+        </SidebarContent>
+        <SidebarFooter>
+          {/* No return path: after login customers start at Home and
+              owners/staff at their dashboard. */}
+          <GuestSignIn href={routePath("/auth", locale, localizedRoute)} />
+        </SidebarFooter>
+      </Sidebar>
+    );
+  }
   const navUser = {
     name: user.name,
     email: user.email ?? user.phone ?? "",

@@ -16,9 +16,14 @@ const ownerOrderListSelect = {
   id: true,
   status: true,
   total: true,
+  estimatedSubtotal: true,
+  estimatedTotal: true,
+  packingRequired: true,
+  packingVersion: true,
+  packingFinalizedAt: true,
   createdAt: true,
   customer: { select: { name: true, email: true, phone: true } },
-  shop: { select: { name: true } },
+  shop: { select: { name: true, weightDifferenceAllowancePct: true } },
   _count: { select: { items: true } },
 } satisfies Prisma.OrderSelect;
 
@@ -29,13 +34,25 @@ const ownerOrderDetailSelect = {
   subtotal: true,
   deliveryFee: true,
   total: true,
+  estimatedSubtotal: true,
+  estimatedTotal: true,
+  packingRequired: true,
+  packingVersion: true,
+  packingFinalizedAt: true,
   customerNote: true,
   cancelledAt: true,
   cancellationReason: true,
   createdAt: true,
   updatedAt: true,
   customer: { select: { name: true, email: true, phone: true } },
-  shop: { select: { name: true } },
+  shop: {
+    select: {
+      name: true,
+      address: true,
+      owner: { select: { phone: true } },
+      weightDifferenceAllowancePct: true,
+    },
+  },
   deliveryAddress: {
     select: {
       label: true,
@@ -49,7 +66,13 @@ const ownerOrderDetailSelect = {
     select: {
       id: true,
       quantity: true,
+      sellingUnit: true,
       unitPrice: true,
+      regularPrice: true,
+      appliedDiscount: true,
+      packedQuantity: true,
+      contactAgreedAt: true,
+      contactNote: true,
       product: { select: { nameEn: true, nameSi: true } },
     },
   },
@@ -83,11 +106,16 @@ export interface OwnerOrderRepository {
   findManyOwned(
     ownerId: string,
     filters: OwnerOrderFilters,
+    assignedShopId?: string,
   ): Promise<OwnerOrderListRecord[]>;
-  countOwnedByStatus(ownerId: string): Promise<OwnerOrderStatusCount[]>;
+  countOwnedByStatus(
+    ownerId: string,
+    assignedShopId?: string,
+  ): Promise<OwnerOrderStatusCount[]>;
   findOwnedById(
     ownerId: string,
     orderId: string,
+    assignedShopId?: string,
   ): Promise<OwnerOrderDetailRecord | null>;
 }
 
@@ -97,11 +125,14 @@ export class PrismaOwnerOrderRepository implements OwnerOrderRepository {
   findManyOwned(
     ownerId: string,
     filters: OwnerOrderFilters,
+    assignedShopId?: string,
   ): Promise<OwnerOrderListRecord[]> {
     const customer = filters.customer;
     return this.prisma.order.findMany({
       where: {
-        shop: { ownerId },
+        ...(assignedShopId
+          ? { shopId: assignedShopId }
+          : { shop: { ownerId } }),
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.orderId ? { id: filters.orderId } : {}),
         ...(filters.createdFrom && filters.createdTo
@@ -118,7 +149,12 @@ export class PrismaOwnerOrderRepository implements OwnerOrderRepository {
                 OR: [
                   { name: { contains: customer, mode: "insensitive" } },
                   { email: { contains: customer, mode: "insensitive" } },
-                  { phone: { contains: customer, mode: "insensitive" } },
+                  {
+                    phone: {
+                      contains: normalizeMobile(customer) ?? customer,
+                      mode: "insensitive",
+                    },
+                  },
                 ],
               },
             }
@@ -129,10 +165,15 @@ export class PrismaOwnerOrderRepository implements OwnerOrderRepository {
     });
   }
 
-  async countOwnedByStatus(ownerId: string): Promise<OwnerOrderStatusCount[]> {
+  async countOwnedByStatus(
+    ownerId: string,
+    assignedShopId?: string,
+  ): Promise<OwnerOrderStatusCount[]> {
     const counts = await this.prisma.order.groupBy({
       by: ["status"],
-      where: { shop: { ownerId } },
+      where: assignedShopId
+        ? { shopId: assignedShopId }
+        : { shop: { ownerId } },
       _count: { _all: true },
     });
     return counts.map(({ status, _count }) => ({
@@ -144,10 +185,17 @@ export class PrismaOwnerOrderRepository implements OwnerOrderRepository {
   findOwnedById(
     ownerId: string,
     orderId: string,
+    assignedShopId?: string,
   ): Promise<OwnerOrderDetailRecord | null> {
     return this.prisma.order.findFirst({
-      where: { id: orderId, shop: { ownerId } },
+      where: {
+        id: orderId,
+        ...(assignedShopId
+          ? { shopId: assignedShopId }
+          : { shop: { ownerId } }),
+      },
       select: ownerOrderDetailSelect,
     });
   }
 }
+import { normalizeMobile } from "@/lib/account-identity";

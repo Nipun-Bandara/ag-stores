@@ -1,3 +1,9 @@
+import {
+  productPageInfo,
+  type ProductPageRequest,
+} from "@/lib/product-pagination";
+import { tierViews, type DiscountTier } from "@/lib/pricing";
+import { firstOrderQuantity } from "@/lib/quantity";
 import { getDb } from "@/db";
 import {
   PrismaStorefrontRepository,
@@ -28,6 +34,10 @@ export interface StorefrontProductView {
   descriptionEn: string | null;
   descriptionSi: string | null;
   price: string;
+  discountTiers: DiscountTier[];
+  sellingUnit: "UNIT" | "KG";
+  minimumOrderQuantity: number;
+  orderingIncrement: number;
   stockQuantity: number;
   imageUrl: string | null;
   isOutOfStock: boolean;
@@ -65,9 +75,13 @@ function toProductView(
     descriptionEn: product.descriptionEn,
     descriptionSi: product.descriptionSi,
     price: product.price.toFixed(2),
-    stockQuantity: product.stockQuantity,
+    discountTiers: tierViews(product.discountTiers),
+    sellingUnit: product.sellingUnit,
+    minimumOrderQuantity: Number(product.minimumOrderQuantity),
+    orderingIncrement: Number(product.orderingIncrement),
+    stockQuantity: Number(product.stockQuantity),
     imageUrl: product.imageUrl,
-    isOutOfStock: product.stockQuantity === 0,
+    isOutOfStock: Number(product.stockQuantity) < firstOrderQuantity(product),
   };
 }
 
@@ -99,4 +113,46 @@ export async function getStorefrontProduct(
 ): Promise<StorefrontProductView | null> {
   const product = await repository.findProductById(productId);
   return product ? toProductView(product) : null;
+}
+
+export async function getStorefrontProductPage(
+  filters: StorefrontProductFilters,
+  request: ProductPageRequest,
+  repository: StorefrontRepository = getStorefrontRepository(),
+) {
+  const pagination = productPageInfo(
+    await repository.countProducts(filters),
+    request,
+  );
+  const products = await repository.findProducts({
+    ...filters,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    limit: pagination.pageSize,
+  });
+  return { products: products.map(toProductView), ...pagination };
+}
+
+/**
+ * Products on pages 2..throughPage, in catalogue order, for restoring a phone
+ * catalogue that had already loaded more pages by scrolling.
+ */
+export async function getStorefrontProductsThroughPage(
+  filters: StorefrontProductFilters,
+  pageSize: number,
+  throughPage: number,
+  repository: StorefrontRepository = getStorefrontRepository(),
+): Promise<StorefrontProductView[]> {
+  if (throughPage < 2) return [];
+  const pages = await Promise.all(
+    Array.from({ length: throughPage - 1 }, (_, index) =>
+      repository.findProducts({
+        ...filters,
+        page: index + 2,
+        pageSize,
+        limit: pageSize,
+      }),
+    ),
+  );
+  return pages.flat().map(toProductView);
 }

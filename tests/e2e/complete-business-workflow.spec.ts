@@ -1,3 +1,9 @@
+import { updateOwnerOrderStatus } from "./helpers/order-status";
+import {
+  mobileForTestAccount,
+  fillAccountNames,
+  randomTestMobile,
+} from "./helpers/accounts";
 import { randomUUID } from "node:crypto";
 
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -52,8 +58,13 @@ async function signIn(
 ) {
   await page.context().clearCookies();
   await page.goto("/auth");
-  await page.getByLabel("Email or phone").fill(email);
-  await page.getByLabel("Password").fill(accountPassword);
+  await page
+    .locator("#login-identifier")
+    .fill(await mobileForTestAccount(email));
+  await page
+    .locator("form:visible")
+    .getByLabel("Password", { exact: true })
+    .fill(accountPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`${expectedPath}$`));
 }
@@ -88,6 +99,12 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     const [owner, rider, otherRider] = await Promise.all([
       prisma.user.create({
         data: {
+          firstName: `Workflow Owner ${shortSuffix}`
+            .split(/\s+/)
+            .slice(0, -1)
+            .join(" "),
+          lastName: `Workflow Owner ${shortSuffix}`.split(/\s+/).at(-1)!,
+          phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
           name: `Workflow Owner ${shortSuffix}`,
           email: ownerEmail,
           passwordHash,
@@ -96,6 +113,12 @@ test.describe.serial("complete retail order and delivery workflow", () => {
       }),
       prisma.user.create({
         data: {
+          firstName: `Workflow Rider ${shortSuffix}`
+            .split(/\s+/)
+            .slice(0, -1)
+            .join(" "),
+          lastName: `Workflow Rider ${shortSuffix}`.split(/\s+/).at(-1)!,
+          phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
           name: `Workflow Rider ${shortSuffix}`,
           email: riderEmail,
           passwordHash,
@@ -104,6 +127,12 @@ test.describe.serial("complete retail order and delivery workflow", () => {
       }),
       prisma.user.create({
         data: {
+          firstName: `Workflow Other Rider ${shortSuffix}`
+            .split(/\s+/)
+            .slice(0, -1)
+            .join(" "),
+          lastName: `Workflow Other Rider ${shortSuffix}`.split(/\s+/).at(-1)!,
+          phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
           name: `Workflow Other Rider ${shortSuffix}`,
           email: otherRiderEmail,
           passwordHash,
@@ -253,17 +282,19 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     page,
   }) => {
     await page.goto("/auth?mode=register");
-    await page.getByLabel("Name").fill(`Workflow Customer ${shortSuffix}`);
+    await fillAccountNames(page, "Workflow Customer");
+    await page.locator("#register-phone").fill(randomTestMobile());
     await page.getByLabel("Email").fill(customerEmail);
-    await page.getByLabel("Password").fill(password);
+    await page
+      .locator("form:visible")
+      .getByLabel("Password", { exact: true })
+      .fill(password);
     await page
       .locator("form:visible")
       .getByRole("button", { name: "Register", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/account$/);
-    await page
-      .locator('[data-slot="sidebar-footer"] [data-slot="sidebar-menu-button"]')
-      .click();
+    await expect(page).toHaveURL(/\/products$/);
+    await page.locator('[data-slot="sidebar-footer"] button').click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
 
     await signIn(page, customerEmail, "/account");
@@ -290,18 +321,24 @@ test.describe.serial("complete retail order and delivery workflow", () => {
 
     await page.goto("/products");
     await page.getByLabel("Search products").fill(mainProductName);
-    await page.getByRole("button", { name: "Apply filters" }).click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("search"))
+      .toBe(mainProductName);
     const productCard = page
       .getByTestId("product-card")
       .filter({ hasText: mainProductName });
     await expect(productCard).toBeVisible();
-    await productCard.getByRole("link", { name: "View product" }).click();
+    await productCard
+      .getByRole("link", { name: mainProductName, exact: true })
+      .click();
     await expect(
       page.getByRole("heading", { level: 1, name: mainProductName }),
     ).toBeVisible();
     await page.goto("/products");
     await page.getByLabel("Search products").fill(mainProductName);
-    await page.getByRole("button", { name: "Apply filters" }).click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("search"))
+      .toBe(mainProductName);
     await page
       .getByTestId("product-card")
       .filter({ hasText: mainProductName })
@@ -337,15 +374,15 @@ test.describe.serial("complete retail order and delivery workflow", () => {
       .filter({ hasText: mainOrderId });
     await expect(ownerOrderCard).toBeVisible();
     await ownerOrderCard.getByRole("link", { name: "View order" }).click();
-    await page.getByRole("button", { name: "Confirm order" }).click();
+    await updateOwnerOrderStatus(page, "Confirmed");
     await expect(
       page.getByText("Confirmed", { exact: true }).first(),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Mark preparing" }).click();
+    await updateOwnerOrderStatus(page, "Preparing");
     await expect(
       page.getByText("Preparing", { exact: true }).first(),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Mark ready for delivery" }).click();
+    await updateOwnerOrderStatus(page, "Ready for delivery");
     await expect(
       page.getByText("Ready for delivery", { exact: true }).first(),
     ).toBeVisible();
@@ -386,11 +423,16 @@ test.describe.serial("complete retail order and delivery workflow", () => {
   }) => {
     await page.context().clearCookies();
     await page.goto("/auth");
-    await page.getByLabel("Email or phone").fill(customerEmail);
-    await page.getByLabel("Password").fill("DefinitelyWrong123!");
+    await page
+      .locator("#login-identifier")
+      .fill(await mobileForTestAccount(customerEmail));
+    await page
+      .locator("form:visible")
+      .getByLabel("Password", { exact: true })
+      .fill("DefinitelyWrong123!");
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(
-      page.getByText("Invalid email/phone or password.", { exact: true }),
+      page.getByText("Invalid mobile number or password.", { exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/auth$/);
 
@@ -462,6 +504,10 @@ test.describe.serial("complete retail order and delivery workflow", () => {
       .getByLabel("Cancellation reason (optional)")
       .fill("Workflow cancellation test");
     await page.getByRole("button", { name: "Cancel order" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Cancel order", exact: true })
+      .click();
     await expect(page.getByTestId("customer-order-status")).toHaveText(
       "Cancelled",
     );
@@ -534,6 +580,10 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     await page.getByRole("button", { name: "Start delivery" }).click();
     await expect(page.getByText("IN PROGRESS", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Mark failed" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Mark failed", exact: true })
+      .click();
     await expect(page.getByText("COMPLETED", { exact: true })).toBeVisible();
     await expect(
       prisma.order.findUniqueOrThrow({ where: { id: failedOrderId } }),

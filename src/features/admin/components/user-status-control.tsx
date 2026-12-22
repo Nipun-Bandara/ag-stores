@@ -4,10 +4,11 @@ import { useText } from "@/features/i18n/components/locale-provider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CircleCheck, CircleX } from "lucide-react";
+import { toast } from "sonner";
 
 import type { UserStatus } from "@/generated/prisma/client";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import { Alert } from "@/components/ui/alert";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 
 interface StatusResponse {
   data?: { status?: UserStatus };
@@ -27,13 +28,11 @@ export function UserStatusControl({
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
   const nextStatus: UserStatus = status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
   const action = nextStatus === "ACTIVE" ? t("Activate") : t("Deactivate");
 
   async function changeStatus() {
     setPending(true);
-    setError(undefined);
     const response = await fetch(`/api/admin/users/${userId}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -44,42 +43,51 @@ export function UserStatusControl({
       : {};
 
     if (!response?.ok || !payload.data?.status) {
-      setError(t(payload.error?.message ?? "Unable to update account status."));
+      const message = t(
+        payload.error?.message ?? "Unable to update account status.",
+      );
+      toast.error(message);
     } else {
       setStatus(payload.data.status);
+      toast.success(
+        t(
+          payload.data.status === "ACTIVE"
+            ? "{name} was activated."
+            : "{name} was deactivated.",
+          { name: userName },
+        ),
+      );
       router.refresh();
     }
     setPending(false);
+    return Boolean(response?.ok && payload.data?.status);
   }
 
   return (
-    <div>
+    <ConfirmAction
+      title={t(nextStatus === "ACTIVE" ? "Activate user" : "Deactivate user")}
+      description={t(
+        nextStatus === "ACTIVE"
+          ? "Activate {name} to allow them to sign in again?"
+          : "Deactivate {name}? They will not be able to sign in until their account is activated again.",
+        { name: userName },
+      )}
+      confirmLabel={action}
+      variant={nextStatus === "ACTIVE" ? "success" : "destructive"}
+      onConfirm={changeStatus}
+    >
       <IconActionButton
         label={pending ? t("Updating…") : `${action} ${userName}`}
         variant={nextStatus === "ACTIVE" ? "success" : "destructive"}
-        className={
-          nextStatus === "INACTIVE"
-            ? "text-white [html.dark_&]:text-black"
-            : undefined
-        }
         type="button"
         disabled={pending}
-        onClick={changeStatus}
       >
         {nextStatus === "ACTIVE" ? (
           <CircleCheck aria-hidden="true" />
         ) : (
-          <CircleX
-            aria-hidden="true"
-            className="stroke-white [html.dark_&]:stroke-black"
-          />
+          <CircleX aria-hidden="true" />
         )}
       </IconActionButton>
-      {error ? (
-        <Alert variant="destructive" role="alert" className="mt-2 max-w-sm">
-          {error}
-        </Alert>
-      ) : null}
-    </div>
+    </ConfirmAction>
   );
 }

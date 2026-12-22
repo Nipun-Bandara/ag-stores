@@ -1,7 +1,13 @@
 import { ProductCard } from "@/features/storefront/components/product-card";
 import type { Locale } from "@/lib/i18n/config";
 import type { StorefrontProductView } from "@/services/storefront.service";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Text } from "@/features/i18n/components/text";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export function ProductGrid({
   products,
@@ -16,24 +22,29 @@ export function ProductGrid({
 }) {
   if (products.length === 0) {
     return (
-      <Empty>
+      <Empty role="status" className="mt-4 bg-card">
         <EmptyHeader>
           <EmptyTitle>{emptyMessage}</EmptyTitle>
+          <EmptyDescription>
+            <Text value="Try another category or search term." />
+          </EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {products.map((product) => (
-        <ProductCard
-          key={product.id}
-          product={product}
-          locale={locale}
-          localizedRoute={localizedRoute}
-        />
-      ))}
+    <div className="@container/catalogue">
+      <div className="grid gap-4 @min-[40rem]/catalogue:grid-cols-2 @min-[64rem]/catalogue:grid-cols-3">
+        {products.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            locale={locale}
+            localizedRoute={localizedRoute}
+          />
+        ))}
+      </div>
     </div>
   );
 }

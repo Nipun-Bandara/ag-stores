@@ -1,10 +1,15 @@
+import {
+  orderPricingSnapshot,
+  calculatePricing,
+  tierViews,
+} from "@/lib/pricing";
+import { quantityValid } from "@/lib/quantity";
 import { getDb } from "@/db";
 import { CatalogStatus, NotificationType } from "@/generated/prisma/client";
 import {
   addMinorUnits,
   minorUnitsToMoney,
   moneyToMinorUnits,
-  multiplyMinorUnits,
 } from "@/lib/money";
 import {
   PrismaCheckoutRepository,
@@ -12,6 +17,7 @@ import {
   type OrderConfirmationRecord,
   type ReservedProductRecord,
 } from "@/repositories/checkout.repository";
+import { isUniqueConstraintError } from "@/repositories/auth.repository";
 import { calculateDistance } from "@/services/geographic-distance.service";
 import { buildOrderNotifications } from "@/services/order-notification.service";
 import type { AuthenticatedUser } from "@/types/auth";
@@ -19,6 +25,7 @@ import type { CheckoutInput } from "@/validations/checkout";
 
 type CheckoutErrorCode =
   | "CUSTOMER_ONLY"
+  | "INVALID_QUANTITY"
   | "EMPTY_CART"
   | "ADDRESS_NOT_FOUND"
   | "PRODUCT_UNAVAILABLE"
@@ -65,37 +72,85 @@ function toOrderView(order: OrderConfirmationRecord) {
     subtotal: order.subtotal.toFixed(2),
     deliveryFee: order.deliveryFee.toFixed(2),
     total: order.total.toFixed(2),
+    estimatedSubtotal: order.estimatedSubtotal?.toFixed(2) ?? null,
+    estimatedTotal: order.estimatedTotal?.toFixed(2) ?? null,
+    packingRequired: order.packingRequired,
+    packingFinalizedAt: order.packingFinalizedAt?.toISOString() ?? null,
     deliveryInstructions: order.customerNote,
     createdAt: order.createdAt.toISOString(),
     items: order.items.map((item) => ({
       productId: item.productId,
       name: item.product.nameEn,
       nameSi: item.product.nameSi,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice.toFixed(2),
-      lineTotal: minorUnitsToMoney(
-        multiplyMinorUnits(
-          moneyToMinorUnits(item.unitPrice.toFixed(2)),
-          item.quantity,
-        ),
-      ),
+      quantity: Number(item.quantity),
+      sellingUnit: item.sellingUnit,
+      ...orderPricingSnapshot(item),
     })),
   };
 }
 
 export type OrderConfirmationView = ReturnType<typeof toOrderView>;
 
+export interface CheckoutOptions {
+  /** Retries with the same key return the order the first request created. */
+  idempotencyKey?: string | null;
+}
+
+export interface CheckoutResult {
+  order: OrderConfirmationView;
+  /** True when an earlier request with the same idempotency key created it. */
+  replayed: boolean;
+}
+
 export async function checkout(
   user: AuthenticatedUser,
   input: CheckoutInput,
   repository: CheckoutRepository = getCheckoutRepository(),
 ): Promise<OrderConfirmationView> {
+  return (await checkoutIdempotent(user, input, {}, repository)).order;
+}
+
+export async function checkoutIdempotent(
+  user: AuthenticatedUser,
+  input: CheckoutInput,
+  { idempotencyKey = null }: CheckoutOptions,
+  repository: CheckoutRepository = getCheckoutRepository(),
+): Promise<CheckoutResult> {
   assertCustomer(user);
   if (input.items.length === 0) {
     throw new CheckoutError("EMPTY_CART", "Your cart is empty.", 400);
   }
 
+  try {
+    return await placeOrder(user, input, repository, idempotencyKey);
+  } catch (error) {
+    // A concurrent request with the same key committed first.
+    if (idempotencyKey && isUniqueConstraintError(error)) {
+      const existing = await repository.findOrderByIdempotencyKey(
+        user.id,
+        idempotencyKey,
+      );
+      if (existing) return { order: toOrderView(existing), replayed: true };
+    }
+    throw error;
+  }
+}
+
+function placeOrder(
+  user: AuthenticatedUser,
+  input: CheckoutInput,
+  repository: CheckoutRepository,
+  idempotencyKey: string | null,
+): Promise<CheckoutResult> {
   return repository.transaction(async (transaction) => {
+    if (idempotencyKey) {
+      const existing = await transaction.findOrderByIdempotencyKey(
+        user.id,
+        idempotencyKey,
+      );
+      if (existing) return { order: toOrderView(existing), replayed: true };
+    }
+
     const deliveryAddress = await transaction.findOwnedAddress(
       user.id,
       input.deliveryAddressId,
@@ -125,7 +180,7 @@ export async function checkout(
         if (
           !current ||
           !current.isAvailable ||
-          current.stockQuantity === 0 ||
+          Number(current.stockQuantity) === 0 ||
           !current.shop.isActive ||
           current.category.status !== CatalogStatus.ACTIVE
         ) {
@@ -138,6 +193,16 @@ export async function checkout(
         throw new CheckoutError(
           "INSUFFICIENT_STOCK",
           `${current.nameEn} only has ${current.stockQuantity} available.`,
+          409,
+        );
+      }
+      if (
+        !quantityValid(item.quantity, product) ||
+        (item.sellingUnit ?? "UNIT") !== product.sellingUnit
+      ) {
+        throw new CheckoutError(
+          "INVALID_QUANTITY",
+          "Product selling setup changed. Review your cart quantity and unit.",
           409,
         );
       }
@@ -157,12 +222,23 @@ export async function checkout(
 
     let subtotalMinor = "0";
     const orderItems = reservedProducts.map(({ product, quantity }) => {
-      const unitPrice = product.price.toFixed(2);
+      const pricing = calculatePricing(
+        product.price.toFixed(2),
+        quantity,
+        tierViews(product.discountTiers),
+      );
       subtotalMinor = addMinorUnits(
         subtotalMinor,
-        multiplyMinorUnits(moneyToMinorUnits(unitPrice), quantity),
+        moneyToMinorUnits(pricing.lineTotal),
       );
-      return { productId: product.id, quantity, unitPrice };
+      return {
+        productId: product.id,
+        quantity,
+        unitPrice: pricing.unitPrice,
+        regularPrice: pricing.regularPrice,
+        appliedDiscount: pricing.appliedDiscount,
+        sellingUnit: product.sellingUnit,
+      };
     });
     const subtotal = minorUnitsToMoney(subtotalMinor);
     const shopId = reservedProducts[0]?.product.shopId ?? "";
@@ -210,6 +286,7 @@ export async function checkout(
     );
     const order = await transaction.createOrder({
       customerId: user.id,
+      idempotencyKey,
       shopId,
       deliveryAddressId: input.deliveryAddressId,
       subtotal,
@@ -225,7 +302,7 @@ export async function checkout(
         shopOwnerId: shop.ownerId,
       }),
     );
-    return toOrderView(order);
+    return { order: toOrderView(order), replayed: false };
   });
 }
 

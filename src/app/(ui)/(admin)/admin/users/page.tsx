@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -29,7 +30,6 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,6 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const roleLabels: Record<UserRole, string> = {
+  ORDER_STAFF: "Order staff",
   CUSTOMER: "Customer",
   SHOP_OWNER: "Shop owner",
   DELIVERY_PERSON: "Delivery person",
@@ -90,19 +91,22 @@ export default async function AdminUsersPage({
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"User management"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={
-            "Search accounts, review access roles, and manage account status. "
-          }
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"User management"} />}
+        description={
+          <Text
+            value={
+              "Search accounts, review access roles, and manage account status. "
+            }
+          />
+        }
+      />
 
-      <Card className="gap-0 mt-8 p-5">
-        <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+      <div className="mt-6">
+        <form
+          key={JSON.stringify(filters)}
+          className="filter-toolbar sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
+        >
           <Label className="min-w-0 text-sm font-medium" htmlFor="search">
             <Text value={"Search users "} />
             <Input
@@ -111,7 +115,7 @@ export default async function AdminUsersPage({
               defaultValue={filters.search ?? ""}
               placeholder={t("Name, email, or phone")}
               maxLength={150}
-              className="mt-1.5 h-10 w-full"
+              className="mt-2"
             />
           </Label>
           <Label className="min-w-0 text-sm font-medium" htmlFor="role">
@@ -122,10 +126,7 @@ export default async function AdminUsersPage({
               items={roleOptions}
               defaultValue={filters.role ?? ""}
             >
-              <SelectTrigger
-                id="role"
-                className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-              >
+              <SelectTrigger id="role" className="mt-2">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} className="min-w-0">
@@ -145,10 +146,7 @@ export default async function AdminUsersPage({
               items={statusOptions}
               defaultValue={filters.status ?? ""}
             >
-              <SelectTrigger
-                id="status"
-                className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-              >
+              <SelectTrigger id="status" className="mt-2">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} className="min-w-0">
@@ -173,7 +171,7 @@ export default async function AdminUsersPage({
             <Text value={"Clear "} />
           </Link>
         </form>
-      </Card>
+      </div>
       {!parsed.success ? (
         <Alert variant="destructive" role="alert" className="mt-3">
           <Text
@@ -184,7 +182,7 @@ export default async function AdminUsersPage({
 
       <section className="mt-8" aria-labelledby="users-heading">
         <div className="flex items-center justify-between gap-4">
-          <h2 id="users-heading" className="text-lg font-semibold">
+          <h2 id="users-heading" className="section-title">
             <Text value={"Users "} />
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -194,7 +192,7 @@ export default async function AdminUsersPage({
         </div>
         {users.length ? (
           <div className="mt-4">
-            <Table className="min-w-[760px]">
+            <Table responsive className="min-w-[760px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>
@@ -217,7 +215,7 @@ export default async function AdminUsersPage({
               <TableBody>
                 {users.map((user) => (
                   <TableRow key={user.id} data-testid="admin-user-row">
-                    <TableCell>
+                    <TableCell mobileLabel={t("User")}>
                       <Link
                         href={`/admin/users/${user.id}`}
                         className="font-semibold text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -225,15 +223,18 @@ export default async function AdminUsersPage({
                         {user.name}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell
+                      mobileLabel={t("Contact")}
+                      className="text-muted-foreground"
+                    >
                       {user.email ?? user.phone ?? (
                         <Text value="Not provided" />
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell mobileLabel={t("Role")}>
                       <Text value={roleLabels[user.role]} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell mobileLabel={t("Status")}>
                       <Badge
                         variant="secondary"
                         data-testid={`user-status-${user.id}`}
@@ -241,7 +242,7 @@ export default async function AdminUsersPage({
                         <Text value={statusLabels[user.status]} />
                       </Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell mobileLabel={t("Actions")}>
                       <UserStatusControl
                         userId={user.id}
                         userName={user.name}

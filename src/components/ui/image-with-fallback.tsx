@@ -1,5 +1,6 @@
 "use client";
 
+import { Package } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -40,7 +41,14 @@ export function ImageWithFallback({
           onError={() => setFailedSrc(imageSrc)}
         />
       ) : (
-        <span>{fallback}</span>
+        <span className="flex flex-col items-center gap-1 text-center">
+          <Package
+            aria-hidden
+            className="size-7 opacity-70"
+            strokeWidth={1.5}
+          />
+          <span className="sr-only">{fallback}</span>
+        </span>
       )}
     </div>
   );

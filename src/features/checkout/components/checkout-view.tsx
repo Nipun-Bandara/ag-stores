@@ -1,9 +1,11 @@
 "use client";
-import { useText } from "@/features/i18n/components/locale-provider";
+import { useCartQuote } from "@/features/cart/use-cart-quote";
+import { PriceSummary } from "@/features/pricing/price-display";
+import { useLocale, useText } from "@/features/i18n/components/locale-provider";
 import { Text } from "@/features/i18n/components/text";
 import { BilingualText } from "@/features/i18n/components/bilingual-text";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import Link from "next/link";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -21,6 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CheckoutProductsSkeleton } from "./checkout-skeleton";
 import {
   Empty,
   EmptyContent,
@@ -34,10 +38,6 @@ interface CheckoutPayload {
   error?: { message?: string };
 }
 
-interface QuotePayload {
-  data?: { subtotal?: string; deliveryFee?: string | null };
-}
-
 export function CheckoutView({
   addresses,
 }: {
@@ -45,72 +45,55 @@ export function CheckoutView({
 }) {
   const t = useText();
   const router = useRouter();
-  const { items, subtotal, clear } = useCart();
+  const locale = useLocale();
+  const { items, clear } = useCart();
+  const { quote, quoteError, quotePending } = useCartQuote(items);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
-  const [serverQuote, setServerQuote] = useState<{
-    subtotal: string;
-    deliveryFee: string;
-  }>();
-  const quotedSubtotal = serverQuote?.subtotal ?? subtotal;
-  const deliveryFee = serverQuote?.deliveryFee;
-  const total = deliveryFee
-    ? minorUnitsToMoney(
-        addMinorUnits(
-          moneyToMinorUnits(quotedSubtotal),
-          moneyToMinorUnits(deliveryFee),
-        ),
-      )
-    : null;
+  // One key per order attempt: a retry after a lost response returns the same
+  // order instead of placing a duplicate. Rotated once the server has answered.
+  const idempotencyKey = useRef<string | null>(null);
+  const deliveryFee = quote?.deliveryFee;
+  const total =
+    quote && deliveryFee !== null && deliveryFee !== undefined
+      ? minorUnitsToMoney(
+          addMinorUnits(
+            moneyToMinorUnits(quote.subtotal),
+            moneyToMinorUnits(deliveryFee),
+          ),
+        )
+      : null;
   const defaultAddress = addresses.find((address) => address.isDefault);
-
-  useEffect(() => {
-    if (items.length === 0) return;
-    const controller = new AbortController();
-    void fetch("/api/checkout/validate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: items.map((item) => ({
-          productId: item.id,
-          quantity: item.quantity,
-        })),
-      }),
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload = (await response.json()) as QuotePayload;
-        if (response.ok && payload.data?.subtotal && payload.data.deliveryFee) {
-          setServerQuote({
-            subtotal: payload.data.subtotal,
-            deliveryFee: payload.data.deliveryFee,
-          });
-        }
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [items]);
 
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!quote || quoteError || quotePending || pending) return;
+    idempotencyKey.current ??= crypto.randomUUID();
     setError(undefined);
     setPending(true);
     const form = new FormData(event.currentTarget);
     const response = await fetch("/api/checkout", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey.current,
+      },
       body: JSON.stringify({
         deliveryAddressId: form.get("deliveryAddressId"),
         deliveryInstructions: form.get("deliveryInstructions"),
         items: items.map((item) => ({
           productId: item.id,
           quantity: item.quantity,
+          sellingUnit: item.sellingUnit ?? "UNIT",
         })),
       }),
     }).catch(() => null);
     const payload = response
       ? ((await response.json().catch(() => ({}))) as CheckoutPayload)
       : {};
+
+    // Keep the key only when the outcome is unknown (network error or 5xx).
+    if (response && response.status < 500) idempotencyKey.current = null;
 
     if (!response?.ok || !payload.data?.id) {
       setError(t(payload.error?.message ?? "Unable to place your order."));
@@ -167,11 +150,11 @@ export function CheckoutView({
   return (
     <form
       onSubmit={submitOrder}
-      className="grid gap-8 lg:grid-cols-[1fr_22rem]"
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
     >
       <div className="space-y-6">
-        <Card as="section" className="gap-0 p-5 sm:p-6">
-          <h2 className="text-xl font-black text-foreground">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
+          <h2 className="section-title text-foreground">
             <Text value={"Delivery address "} />
           </h2>
           <RadioGroup
@@ -187,7 +170,7 @@ export function CheckoutView({
               >
                 <RadioGroupItem value={address.id} />
                 <span className="min-w-0 break-words">
-                  <span className="block font-bold text-foreground">
+                  <span className="block font-semibold text-foreground">
                     {address.label}
                   </span>
                   <span className="mt-1 block text-sm text-muted-foreground">
@@ -199,41 +182,51 @@ export function CheckoutView({
           </RadioGroup>
         </Card>
 
-        <Card as="section" className="gap-0 p-5 sm:p-6">
-          <h2 className="text-xl font-black text-foreground">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
+          <h2 className="section-title text-foreground">
             <Text value={"Review products "} />
           </h2>
-          <div className="mt-4 divide-y">
-            {items.map((item) => (
+          <div className="mt-4 divide-y" aria-busy={quotePending}>
+            {quotePending ? (
+              <CheckoutProductsSkeleton count={items.length} />
+            ) : !quote ? (
+              <p role="status">
+                {t("Prices unavailable. Review the cart before checkout.")}
+              </p>
+            ) : null}
+            {quote?.items.map((item) => (
               <div
-                key={item.id}
+                key={item.productId}
                 data-testid="checkout-item"
-                className="flex justify-between gap-4 py-4"
+                className="flex flex-wrap justify-between gap-4 py-4"
               >
                 <div className="min-w-0">
-                  <p className="break-words font-bold text-foreground">
+                  <p className="break-words font-semibold text-foreground">
                     <BilingualText
-                      english={item.nameEn ?? item.name}
+                      english={item.name}
                       sinhala={item.nameSi ?? null}
                     />
                   </p>
                   <p className="text-sm text-muted-foreground">
                     <Text value={"Quantity "} />
                     {item.quantity}
+                    {item.sellingUnit === "KG" ? " kg" : ""}
                   </p>
                 </div>
-                <p className="shrink-0 font-semibold text-foreground">
-                  LKR {item.price} <Text value={"each "} />
-                </p>
+                <PriceSummary
+                  pricing={item}
+                  sellingUnit={item.sellingUnit}
+                  locale={locale}
+                />
               </div>
             ))}
           </div>
         </Card>
 
-        <Card as="section" className="gap-0 p-5 sm:p-6">
+        <Card as="section" className="gap-0 p-4 sm:p-6">
           <Label
             htmlFor="deliveryInstructions"
-            className="text-base font-bold text-foreground"
+            className="text-base font-semibold text-foreground"
           >
             <Text value={t("Delivery instructions")} />{" "}
             <span className="font-normal">
@@ -251,44 +244,65 @@ export function CheckoutView({
         </Card>
       </div>
 
-      <Card as="aside" className="gap-0 h-fit p-6">
-        <h2 className="text-xl font-black text-foreground">
+      <Card as="aside" className="h-fit gap-0 p-4 sm:p-6 lg:sticky lg:top-4">
+        <h2 className="section-title text-foreground">
           <Text value={t("Order summary")} />
         </h2>
-        <dl className="mt-6 space-y-4 text-sm">
-          <div className="flex justify-between">
+        <dl
+          className="mt-4 space-y-4 text-sm tabular-nums"
+          aria-busy={quotePending}
+        >
+          <div className="flex flex-wrap gap-2 justify-between">
             <dt>
               <Text value={t("Subtotal")} />
             </dt>
-            <dd data-testid="checkout-subtotal">LKR {quotedSubtotal}</dd>
+            <dd data-testid="checkout-subtotal">
+              {quotePending ? (
+                <Skeleton aria-hidden="true" className="h-5 w-24" />
+              ) : quote ? (
+                `LKR ${quote.subtotal}`
+              ) : (
+                "—"
+              )}
+            </dd>
           </div>
-          <div className="flex justify-between">
+          <div className="flex flex-wrap gap-2 justify-between">
             <dt>
               <Text value={t("Delivery fee")} />
             </dt>
             <dd data-testid="checkout-delivery-fee">
-              {deliveryFee
-                ? `LKR ${deliveryFee}`
-                : t("Calculated at confirmation")}
+              {quotePending ? (
+                <Skeleton aria-hidden="true" className="h-5 w-24" />
+              ) : deliveryFee ? (
+                `LKR ${deliveryFee}`
+              ) : (
+                t("Calculated at confirmation")
+              )}
             </dd>
           </div>
-          <div className="flex justify-between border-t pt-4 text-base font-black text-foreground">
+          <div className="flex flex-wrap gap-2 justify-between border-t pt-4 text-base font-semibold text-foreground">
             <dt>
               <Text value={t("Total")} />
             </dt>
-            <dd data-testid="checkout-total">
-              {total ? `LKR ${total}` : t("Calculated at confirmation")}
+            <dd aria-live="polite" data-testid="checkout-total">
+              {quotePending ? (
+                <Skeleton aria-hidden="true" className="h-6 w-24" />
+              ) : total ? (
+                `LKR ${total}`
+              ) : (
+                t("Calculated at confirmation")
+              )}
             </dd>
           </div>
         </dl>
-        <Card className="mt-6 gap-0 bg-muted/50 p-4">
-          <span className="block font-bold">
+        <div className="mt-4 border-t pt-4">
+          <span className="block font-semibold">
             <Text value={t("Payment method")} />
           </span>
           <span className="mt-1 block text-muted-foreground">
             <Text value={"Cash on Delivery "} />
           </span>
-        </Card>
+        </div>
         <p className="mt-4 text-xs leading-5 text-muted-foreground">
           <Text
             value={
@@ -296,16 +310,16 @@ export function CheckoutView({
             }
           />
         </p>
-        {error ? (
+        {error || quoteError ? (
           <Alert variant="destructive" className="mt-4" role="alert">
-            {error}
+            {t(error ?? quoteError ?? "Unable to validate the cart.")}
           </Alert>
         ) : null}
         <Button
-          variant="success"
+          variant="default"
           type="submit"
-          disabled={pending}
-          className="mt-6 h-auto min-h-9 w-full whitespace-normal break-words py-2 text-center"
+          disabled={pending || !quote || !!quoteError || quotePending}
+          className="mt-4 min-h-11 w-full"
         >
           {pending ? t("Placing order…") : t("Confirm Cash on Delivery order")}
         </Button>

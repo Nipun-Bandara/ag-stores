@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  Prisma,
   PreferredLanguage,
   UserRole,
   UserStatus,
@@ -19,6 +20,7 @@ function repository(): ProductRepository {
     findOwnerCategories: vi.fn(),
     ownerHasCategory: vi.fn(),
     findManyOwned: vi.fn(),
+    countOwned: vi.fn(),
     findOwnedById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -31,7 +33,9 @@ const customer: AuthenticatedUser = {
   id: "00000000-0000-4000-8000-000000000001",
   name: "Customer",
   email: "customer@example.test",
-  phone: null,
+  firstName: "Test",
+  lastName: "User",
+  phone: "+94770000000",
   role: UserRole.CUSTOMER,
   preferredLanguage: PreferredLanguage.EN,
   status: UserStatus.ACTIVE,
@@ -40,6 +44,11 @@ const customer: AuthenticatedUser = {
 const owner = { ...customer, role: UserRole.SHOP_OWNER };
 
 const productInput = {
+  itemCode: "001",
+  barcode: null,
+  sellingUnit: "UNIT" as const,
+  minimumOrderQuantity: 1,
+  orderingIncrement: 1,
   shopId: "00000000-0000-4000-8000-000000000002",
   categoryId: "00000000-0000-4000-8000-000000000003",
   nameEn: "Product",
@@ -84,3 +93,38 @@ describe("product service authorization", () => {
     expect(fake.update).not.toHaveBeenCalled();
   });
 });
+
+it.each([0.01, 0.025])(
+  "persists the owner's KG minimum %s without replacing it",
+  async (minimumOrderQuantity) => {
+    const fake = repository();
+    vi.mocked(fake.ownerHasCategory).mockResolvedValue(true);
+    const input = {
+      ...productInput,
+      sellingUnit: "KG" as const,
+      minimumOrderQuantity,
+      orderingIncrement: 0.001,
+    };
+    vi.mocked(fake.create).mockResolvedValue({
+      ...input,
+      id: "product-id",
+      price: new Prisma.Decimal(input.price),
+      minimumOrderQuantity: new Prisma.Decimal(minimumOrderQuantity),
+      orderingIncrement: new Prisma.Decimal(0.001),
+      stockQuantity: new Prisma.Decimal(1),
+      lowStockThreshold: new Prisma.Decimal(5),
+      imageStorageKey: null,
+      discountTiers: [],
+      shop: { name: "Test shop" },
+      category: { nameEn: "Groceries", nameSi: null, status: "ACTIVE" },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const saved = await createProduct(owner, input, fake);
+    expect(fake.create).toHaveBeenCalledWith(
+      expect.objectContaining({ minimumOrderQuantity }),
+      owner.id,
+    );
+    expect(saved.minimumOrderQuantity).toBe(minimumOrderQuantity);
+  },
+);

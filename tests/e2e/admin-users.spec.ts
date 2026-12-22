@@ -1,3 +1,4 @@
+import { mobileForTestAccount } from "./helpers/accounts";
 import { randomUUID } from "node:crypto";
 
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -19,8 +20,13 @@ let userId = "";
 
 async function signIn(page: Page, emailAddress: string, destination: string) {
   await page.goto("/auth");
-  await page.getByLabel("Email or phone").fill(emailAddress);
-  await page.getByLabel("Password").fill("ChangeMe123!");
+  await page
+    .locator("#login-identifier")
+    .fill(await mobileForTestAccount(emailAddress));
+  await page
+    .locator("form:visible")
+    .getByLabel("Password", { exact: true })
+    .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`${destination}$`));
 }
@@ -29,9 +35,11 @@ test.describe.serial("admin user management", () => {
   test.beforeAll(async () => {
     const user = await prisma.user.create({
       data: {
+        firstName: "Admin UI Customer",
+        lastName: suffix.slice(0, 8),
         name,
         email,
-        phone: `+9479${suffix.replace(/\D/g, "").padEnd(8, "5").slice(0, 8)}`,
+        phone: `+9479${suffix.replace(/\D/g, "").padEnd(7, "5").slice(0, 7)}`,
         passwordHash: await hashPassword("ChangeMe123!"),
         role: UserRole.CUSTOMER,
       },
@@ -68,6 +76,13 @@ test.describe.serial("admin user management", () => {
     await expect(row).toContainText("Customer");
     await expect(row).toContainText("Active");
 
+    await row.getByRole("button", { name: `Deactivate ${name}` }).click();
+    await page
+      .getByRole("alertdialog", { name: "Deactivate user" })
+      .getByRole("button", { name: "Cancel", exact: true })
+      .click();
+    await expect(row).toContainText("Active");
+
     await row.getByRole("link", { name }).click();
     await expect(page).toHaveURL(`/admin/users/${userId}`);
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
@@ -75,18 +90,26 @@ test.describe.serial("admin user management", () => {
     await expect(page.getByText("passwordHash")).toHaveCount(0);
 
     await page.getByRole("button", { name: `Deactivate ${name}` }).click();
+    await page
+      .getByRole("alertdialog", { name: "Deactivate user" })
+      .getByRole("button", { name: "Deactivate", exact: true })
+      .click();
     await expect(
       page.getByRole("button", { name: `Activate ${name}` }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: `Activate ${name}` }).click();
+    await page
+      .getByRole("alertdialog", { name: "Activate user" })
+      .getByRole("button", { name: "Activate", exact: true })
+      .click();
     await expect(
       page.getByRole("button", { name: `Deactivate ${name}` }),
     ).toBeVisible();
   });
 
   test("customer cannot access admin user management", async ({ page }) => {
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
     await page.goto("/admin/users");
     await expect(page).toHaveURL(/\/forbidden$/);
   });

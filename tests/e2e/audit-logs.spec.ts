@@ -1,3 +1,4 @@
+import { mobileForTestAccount } from "./helpers/accounts";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -14,11 +15,18 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 let auditLogId = "";
+let shopName = "";
+let administratorName = "";
 
 async function signIn(page: Page, email: string, destination: string) {
   await page.goto("/auth");
-  await page.getByLabel("Email or phone").fill(email);
-  await page.getByLabel("Password").fill("ChangeMe123!");
+  await page
+    .locator("#login-identifier")
+    .fill(await mobileForTestAccount(email));
+  await page
+    .locator("form:visible")
+    .getByLabel("Password", { exact: true })
+    .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`${destination}$`));
 }
@@ -31,6 +39,8 @@ test.describe.serial("admin audit logs", () => {
       }),
       prisma.shop.findFirstOrThrow(),
     ]);
+    shopName = shop.name;
+    administratorName = administrator.name;
     auditLogId = (
       await prisma.auditLog.create({
         data: {
@@ -60,10 +70,19 @@ test.describe.serial("admin audit logs", () => {
     ).toBeVisible();
     const row = page
       .getByTestId("audit-log-row")
-      .filter({ hasText: "deliveryFee" });
-    await expect(row).toContainText(AuditAction.SHOP_UPDATED);
-    await expect(row).toContainText(AuditEntityType.SHOP);
-    await expect(row).toContainText("deliveryFee");
+      .filter({ hasText: "Updated fields: Delivery fee (LKR)" })
+      .filter({ hasText: shopName })
+      .first();
+    await expect(row).toContainText("Shop details updated");
+    await expect(row).toContainText(administratorName);
+    await expect(row).not.toContainText("SHOP_UPDATED");
+    await row
+      .getByRole("button", { name: "View audit details: Shop details updated" })
+      .click();
+    const details = page.getByRole("dialog");
+    await expect(details).toContainText("SHOP_UPDATED");
+    await expect(details).toContainText('"deliveryFee"');
+    await expect(details).toContainText(auditLogId);
     await expect(page.getByText(/passwordHash/i)).toHaveCount(0);
   });
 

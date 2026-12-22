@@ -1,10 +1,7 @@
+import { orderPricingSnapshot } from "@/lib/pricing";
 import { getDb } from "@/db";
 import { OrderStatus, UserRole } from "@/generated/prisma/client";
-import {
-  multiplyMinorUnits,
-  moneyToMinorUnits,
-  minorUnitsToMoney,
-} from "@/lib/money";
+
 import {
   PrismaOwnerOrderRepository,
   type OwnerOrderDetailRecord,
@@ -57,7 +54,10 @@ function repository(): OwnerOrderRepository {
 }
 
 function assertOwner(user: AuthenticatedUser): void {
-  if (user.role !== UserRole.SHOP_OWNER) {
+  if (
+    user.role !== UserRole.SHOP_OWNER &&
+    !(user.role === UserRole.ORDER_STAFF && user.assignedShopId)
+  ) {
     throw new OwnerOrderError(
       "OWNER_ONLY",
       "Shop owner access is required.",
@@ -85,6 +85,13 @@ function toListView(order: OwnerOrderListRecord) {
     id: order.id,
     status: order.status,
     total: order.total.toFixed(2),
+    estimatedSubtotal: order.estimatedSubtotal?.toFixed(2) ?? null,
+    estimatedTotal: order.estimatedTotal?.toFixed(2) ?? null,
+    packingRequired: order.packingRequired,
+    packingVersion: order.packingVersion,
+    packingFinalizedAt: order.packingFinalizedAt?.toISOString() ?? null,
+    weightDifferenceAllowancePct:
+      order.shop.weightDifferenceAllowancePct.toFixed(2),
     createdAt: order.createdAt.toISOString(),
     customer: order.customer,
     shopName: order.shop.name,
@@ -100,6 +107,13 @@ function toDetailView(order: OwnerOrderDetailRecord) {
     subtotal: order.subtotal.toFixed(2),
     deliveryFee: order.deliveryFee.toFixed(2),
     total: order.total.toFixed(2),
+    estimatedSubtotal: order.estimatedSubtotal?.toFixed(2) ?? null,
+    estimatedTotal: order.estimatedTotal?.toFixed(2) ?? null,
+    packingRequired: order.packingRequired,
+    packingVersion: order.packingVersion,
+    packingFinalizedAt: order.packingFinalizedAt?.toISOString() ?? null,
+    weightDifferenceAllowancePct:
+      order.shop.weightDifferenceAllowancePct.toFixed(2),
     customerNote: order.customerNote,
     cancelledAt: order.cancelledAt?.toISOString() ?? null,
     cancellationReason: order.cancellationReason,
@@ -107,6 +121,8 @@ function toDetailView(order: OwnerOrderDetailRecord) {
     updatedAt: order.updatedAt.toISOString(),
     customer: order.customer,
     shopName: order.shop.name,
+    shopAddress: order.shop.address,
+    shopOwnerPhone: order.shop.owner.phone,
     deliveryAddress: {
       ...order.deliveryAddress,
       latitude: order.deliveryAddress.latitude.toString(),
@@ -116,14 +132,11 @@ function toDetailView(order: OwnerOrderDetailRecord) {
       id: item.id,
       nameEn: item.product.nameEn,
       nameSi: item.product.nameSi,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice.toFixed(2),
-      lineTotal: minorUnitsToMoney(
-        multiplyMinorUnits(
-          moneyToMinorUnits(item.unitPrice.toFixed(2)),
-          item.quantity,
-        ),
-      ),
+      quantity: Number(item.quantity),
+      sellingUnit: item.sellingUnit,
+      ...orderPricingSnapshot(item),
+      contactAgreedAt: item.contactAgreedAt?.toISOString() ?? null,
+      contactNote: item.contactNote,
     })),
     statusHistory: order.statusHistory.map((history) => ({
       ...history,
@@ -139,8 +152,15 @@ export async function getOwnerOrderDashboard(
 ) {
   assertOwner(user);
   const [records, counts] = await Promise.all([
-    orders.findManyOwned(user.id, mapFilters(filters)),
-    orders.countOwnedByStatus(user.id),
+    orders.findManyOwned(
+      user.id,
+      mapFilters(filters),
+      ...(user.role === UserRole.ORDER_STAFF ? [user.assignedShopId!] : []),
+    ),
+    orders.countOwnedByStatus(
+      user.id,
+      ...(user.role === UserRole.ORDER_STAFF ? [user.assignedShopId!] : []),
+    ),
   ]);
   const countMap = new Map(counts.map(({ status, count }) => [status, count]));
   return {
@@ -162,7 +182,11 @@ export async function getOwnerOrder(
   orders: OwnerOrderRepository = repository(),
 ) {
   assertOwner(user);
-  const order = await orders.findOwnedById(user.id, orderId);
+  const order = await orders.findOwnedById(
+    user.id,
+    orderId,
+    ...(user.role === UserRole.ORDER_STAFF ? [user.assignedShopId!] : []),
+  );
   if (!order) {
     throw new OwnerOrderError("ORDER_NOT_FOUND", "Order not found.", 404);
   }

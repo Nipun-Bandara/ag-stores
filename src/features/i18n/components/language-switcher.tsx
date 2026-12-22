@@ -54,7 +54,7 @@ export function LanguageSwitcher({
         if (value === "en" || value === "si") void changeLocale(value);
       }}
     >
-      <SelectTrigger aria-label={label} className="min-w-28">
+      <SelectTrigger aria-label={label} className="w-24 sm:w-28">
         <SelectValue>{locale === "si" ? "සිංහල" : "English"}</SelectValue>
       </SelectTrigger>
       <SelectContent

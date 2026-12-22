@@ -1,3 +1,9 @@
+import { updateOwnerOrderStatus } from "./helpers/order-status";
+import {
+  mobileForTestAccount,
+  fillAccountNames,
+  randomTestMobile,
+} from "./helpers/accounts";
 import { expect, test, type Page } from "@playwright/test";
 
 const password = "ChangeMe123!";
@@ -8,8 +14,13 @@ let rejectedOrderId: string;
 
 async function signIn(page: Page, email: string, expectedPath: string) {
   await page.goto("/auth");
-  await page.getByLabel("Email or phone").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page
+    .locator("#login-identifier")
+    .fill(await mobileForTestAccount(email));
+  await page
+    .locator("form:visible")
+    .getByLabel("Password", { exact: true })
+    .fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`${expectedPath}$`));
 }
@@ -35,25 +46,32 @@ test.describe.serial("owner order management", () => {
   test("creates customer orders for owner management", async ({ page }) => {
     const suffix = Date.now().toString();
     customerEmail = `owner-orders-e2e-${suffix}@example.test`;
-    customerName = `Owner Orders Customer ${suffix}`;
+    customerName = `Owner Orders Customer ${suffix.replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)))}`;
 
     await page.goto("/auth?mode=register");
-    await page.getByLabel("Name").fill(customerName);
+    await fillAccountNames(page, customerName);
+    await page.locator("#register-phone").fill(randomTestMobile());
     await page.getByLabel("Email").fill(customerEmail);
-    await page.getByLabel("Password").fill("SecurePassword123!");
+    await page
+      .locator("form:visible")
+      .getByLabel("Password", { exact: true })
+      .fill("SecurePassword123!");
     await page
       .locator("form:visible")
       .getByRole("button", { name: "Register", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/products$/);
 
     await page.goto("/account/addresses");
     await page.getByLabel("Label").fill("Owner Order E2E");
     await page
       .getByLabel("Address", { exact: true })
       .fill("70 Owner Order Lane");
-    await page.getByLabel("Latitude").fill("6.927079");
-    await page.getByLabel("Longitude").fill("79.861244");
+    await page.context().grantPermissions(["geolocation"]);
+    await page
+      .context()
+      .setGeolocation({ latitude: 6.927079, longitude: 79.861244 });
+    await page.getByRole("button", { name: "Use my current location" }).click();
     await page.getByRole("button", { name: "Add address" }).click();
 
     workflowOrderId = await placeOrder(page);
@@ -61,7 +79,7 @@ test.describe.serial("owner order management", () => {
     expect(workflowOrderId).not.toBe(rejectedOrderId);
   });
 
-  test("owner filters orders and completes the shop preparation workflow", async ({
+  test("owner filters orders and marks an order ready directly", async ({
     page,
   }) => {
     await page.context().clearCookies();
@@ -80,15 +98,7 @@ test.describe.serial("owner order management", () => {
     await expect(cards.first()).toContainText(workflowOrderId);
     await cards.first().getByRole("link", { name: "View order" }).click();
 
-    await page.getByRole("button", { name: "Confirm order" }).click();
-    await expect(
-      page.getByText("Confirmed", { exact: true }).first(),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Mark preparing" }).click();
-    await expect(
-      page.getByText("Preparing", { exact: true }).first(),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Mark ready for delivery" }).click();
+    await updateOwnerOrderStatus(page, "Ready for delivery");
     await expect(
       page.getByText("Ready for delivery", { exact: true }).first(),
     ).toBeVisible();
@@ -97,22 +107,27 @@ test.describe.serial("owner order management", () => {
   test("owner rejects a placed order", async ({ page }) => {
     await signIn(page, "owner@agstores.local", "/owner");
     await page.goto(`/owner/orders/${rejectedOrderId}`);
-    await page.getByRole("button", { name: "Reject order" }).click();
+    await updateOwnerOrderStatus(page, "Rejected");
     await expect(
       page.getByText("Rejected", { exact: true }).first(),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Confirm order" }),
+      page.getByRole("combobox", { name: "Update order status" }),
     ).toHaveCount(0);
   });
 
   test("customer cannot access owner pages or APIs", async ({ page }) => {
     await page.context().clearCookies();
     await page.goto("/auth");
-    await page.getByLabel("Email or phone").fill(customerEmail);
-    await page.getByLabel("Password").fill("SecurePassword123!");
+    await page
+      .locator("#login-identifier")
+      .fill(await mobileForTestAccount(customerEmail));
+    await page
+      .locator("form:visible")
+      .getByLabel("Password", { exact: true })
+      .fill("SecurePassword123!");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/\/products$/);
 
     const apiStatus = await page.evaluate(async () =>
       fetch("/api/owner/orders").then((response) => response.status),

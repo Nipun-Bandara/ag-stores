@@ -1,10 +1,11 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
+  SummaryCard,
   CardContent,
   CardDescription,
   CardHeader,
@@ -17,11 +18,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { UserRole } from "@/generated/prisma/client";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import { requireRole } from "@/lib/auth/server";
 import { getDictionary, routePath } from "@/lib/i18n/config";
 import { getLocaleContext, getServerText } from "@/lib/i18n/server";
-import { formatLocaleDate, translate } from "@/lib/i18n/text";
+import { formatLocaleDate } from "@/lib/i18n/text";
 import {
   addMinorUnits,
   minorUnitsToMoney,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/money";
 import { listCustomerAddresses } from "@/services/customer-address.service";
 import { listCustomerOrders } from "@/services/customer-order.service";
+import { MobileAccountMenu } from "@/features/account/components/mobile-account-menu";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -93,20 +95,16 @@ export default async function AccountPage() {
 
   return (
     <section className="min-w-0 w-full space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {copy.yourAccount}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {copy.dashboardDescription}
-          </p>
-        </div>
-        <Link href={href("/account/orders")} className={buttonVariants()}>
-          {copy.viewAllOrders}
-        </Link>
-      </div>
-
+      <MobileAccountMenu locale={locale} localizedRoute={localizedRoute} />
+      <PageHeader
+        title={copy.yourAccount}
+        description={copy.dashboardDescription}
+        actions={
+          <Link href={href("/account/orders")} className={buttonVariants()}>
+            {copy.viewAllOrders}
+          </Link>
+        }
+      />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
@@ -130,17 +128,12 @@ export default async function AccountPage() {
             detail: copy.excludesCancelled,
           },
         ].map((metric) => (
-          <Card key={metric.label} as="article">
-            <CardHeader>
-              <CardDescription>{metric.label}</CardDescription>
-              <CardTitle className="text-2xl font-semibold tabular-nums">
-                {metric.value}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs text-muted-foreground">
-              {metric.detail}
-            </CardContent>
-          </Card>
+          <SummaryCard
+            key={metric.label}
+            label={metric.label}
+            value={metric.value}
+            detail={metric.detail}
+          />
         ))}
       </div>
 
@@ -266,19 +259,7 @@ export default async function AccountPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <Badge
-                      variant={
-                        order.status === "DELIVERED"
-                          ? "success"
-                          : orders.activeOrders.some(
-                                (active) => active.id === order.id,
-                              )
-                            ? "info"
-                            : "muted"
-                      }
-                    >
-                      {translate(locale, orderStatusLabels[order.status])}
-                    </Badge>
+                    <OrderStatusBadge status={order.status} />
                     <span className="font-medium tabular-nums">
                       LKR {order.total}
                     </span>

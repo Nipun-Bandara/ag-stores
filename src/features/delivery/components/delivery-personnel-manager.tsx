@@ -1,11 +1,13 @@
 "use client";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { useText } from "@/features/i18n/components/locale-provider";
 import { Text } from "@/features/i18n/components/text";
 
 import { useState, type FormEvent } from "react";
 import { CircleCheck, CircleX, Pencil } from "lucide-react";
+import { toast } from "sonner";
 
-import { FormError, FormField } from "@/features/auth/components/form-fields";
+import { FormField } from "@/features/auth/components/form-fields";
 import type {
   DeliveryPersonnelManagementView,
   DeliveryPersonnelView,
@@ -35,7 +37,7 @@ interface ApiPayload {
 }
 
 async function readPayload(response: Response): Promise<ApiPayload> {
-  return (await response.json().catch(() => ({}))) as ApiPayload;
+  return ((await response.json().catch(() => null)) ?? {}) as ApiPayload;
 }
 
 function PersonnelForm({
@@ -52,7 +54,6 @@ function PersonnelForm({
   onTemporaryPassword: (password: string) => void;
 }) {
   const t = useText();
-  const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
   const [assignedShopId, setAssignedShopId] = useState(
     person?.assignedShopId ?? shops[0]?.id ?? "",
@@ -62,7 +63,6 @@ function PersonnelForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(undefined);
     setPending(true);
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
@@ -74,7 +74,8 @@ function PersonnelForm({
         method: person ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: form.get("name"),
+          firstName: form.get("firstName"),
+          lastName: form.get("lastName"),
           email: form.get("email"),
           phone: form.get("phone"),
           assignedShopId,
@@ -83,23 +84,25 @@ function PersonnelForm({
       },
     ).catch(() => null);
 
-    if (!response?.ok) {
-      const payload = response ? await readPayload(response) : {};
-      setError(
-        t(payload.error?.message ?? "Unable to save delivery personnel."),
+    const payload = response ? await readPayload(response) : {};
+    if (!response?.ok || !payload.data) {
+      const message = t(
+        payload.error?.message ?? "Unable to save delivery personnel.",
       );
+      toast.error(message);
       setPending(false);
       return;
     }
 
-    const payload = await readPayload(response);
     if (payload.data && "personnel" in payload.data) {
+      toast.success(t("Delivery account created successfully."));
       onSaved(payload.data.personnel);
       onTemporaryPassword(payload.data.temporaryPassword);
       formElement.reset();
       setAssignedShopId(shops[0]?.id ?? "");
       setStatus("ACTIVE");
     } else if (payload.data) {
+      toast.success(t("Delivery personnel details saved."));
       onSaved(payload.data);
     }
     setPending(false);
@@ -108,31 +111,38 @@ function PersonnelForm({
   return (
     <Card className="gap-0 p-5">
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title">
           {person ? `Edit ${person.name}` : t("Create delivery account")}
         </h2>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <FormField
-            id={`delivery-name-${suffix}`}
-            name="name"
-            label="Name"
-            defaultValue={person?.name ?? ""}
-            maxLength={150}
+            id={`delivery-first-name-${suffix}`}
+            name="firstName"
+            label="First name"
+            defaultValue={person?.firstName ?? ""}
+            maxLength={75}
+            required
+          />
+          <FormField
+            id={`delivery-last-name-${suffix}`}
+            name="lastName"
+            label="Last name"
+            defaultValue={person?.lastName ?? ""}
+            maxLength={75}
             required
           />
           <FormField
             id={`delivery-email-${suffix}`}
             name="email"
-            label="Email"
+            label="Email (optional)"
             type="email"
             defaultValue={person?.email ?? ""}
             maxLength={320}
-            required
           />
           <FormField
             id={`delivery-phone-${suffix}`}
             name="phone"
-            label="Phone"
+            label="Mobile number"
             type="tel"
             defaultValue={person?.phone ?? ""}
             placeholder="+94771234567"
@@ -141,42 +151,49 @@ function PersonnelForm({
         </div>
         <div
           className={`grid gap-4 md:grid-cols-2 xl:items-end ${
-            person ? "xl:grid-cols-2" : "xl:grid-cols-3"
+            shops.length > 1
+              ? person
+                ? "xl:grid-cols-2"
+                : "xl:grid-cols-3"
+              : person
+                ? "xl:grid-cols-1"
+                : "xl:grid-cols-2"
           }`}
         >
-          <div className="min-w-0">
-            <Label
-              htmlFor={`delivery-shop-${suffix}`}
-              className="block text-sm font-medium"
-            >
-              <Text value="Assigned shop" />
-            </Label>
-            <Select
-              name="assignedShopId"
-              value={assignedShopId}
-              onValueChange={(value) => setAssignedShopId(value ?? "")}
-              required
-            >
-              <SelectTrigger
-                id={`delivery-shop-${suffix}`}
-                className="mt-1.5 h-10 w-full"
+          {shops.length > 1 ? (
+            <div className="min-w-0">
+              <Label
+                htmlFor={`delivery-shop-${suffix}`}
+                className="block text-sm font-medium"
               >
-                <SelectValue>
-                  {(value) =>
-                    shops.find((shop) => shop.id === value)?.name ??
-                    t("Select a shop")
-                  }
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {shops.map((shop) => (
-                  <SelectItem key={shop.id} value={shop.id}>
-                    {shop.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                <Text value="Assigned shop" />
+              </Label>
+              <Select
+                name="assignedShopId"
+                value={assignedShopId}
+                onValueChange={(value) => setAssignedShopId(value ?? "")}
+                required
+              >
+                <SelectTrigger id={`delivery-shop-${suffix}`} className="mt-2">
+                  <SelectValue>
+                    {(value) =>
+                      shops.find((shop) => shop.id === value)?.name ??
+                      t("Select a shop")
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} className="min-w-0">
+                  {shops.map((shop) => (
+                    <SelectItem key={shop.id} value={shop.id}>
+                      {shop.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <input type="hidden" name="assignedShopId" value={assignedShopId} />
+          )}
           {!person ? (
             <div className="min-w-0">
               <Label
@@ -191,15 +208,12 @@ function PersonnelForm({
                 onValueChange={(value) => setStatus(value ?? "ACTIVE")}
                 required
               >
-                <SelectTrigger
-                  id="delivery-status-new"
-                  className="mt-1.5 h-10 w-full"
-                >
+                <SelectTrigger id="delivery-status-new" className="mt-2">
                   <SelectValue>
                     {(value) => t(value === "INACTIVE" ? "Inactive" : "Active")}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent alignItemWithTrigger={false} className="min-w-0">
                   <SelectItem value="ACTIVE">{t("Active")}</SelectItem>
                   <SelectItem value="INACTIVE">{t("Inactive")}</SelectItem>
                 </SelectContent>
@@ -208,7 +222,7 @@ function PersonnelForm({
           ) : null}
           <div className="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-1">
             <Button
-              variant="success"
+              variant="default"
               type="submit"
               disabled={pending || shops.length === 0}
               className="h-10"
@@ -231,7 +245,6 @@ function PersonnelForm({
             ) : null}
           </div>
         </div>
-        {error ? <FormError>{error}</FormError> : null}
       </form>
     </Card>
   );
@@ -246,7 +259,6 @@ export function DeliveryPersonnelManager({
   const [personnel, setPersonnel] = useState(initialData.personnel);
   const [editingId, setEditingId] = useState<string>();
   const [pendingId, setPendingId] = useState<string>();
-  const [error, setError] = useState<string>();
   const [temporaryPassword, setTemporaryPassword] = useState<string>();
   const editingPerson = personnel.find(({ id }) => id === editingId);
 
@@ -261,7 +273,6 @@ export function DeliveryPersonnelManager({
   }
 
   async function changeStatus(person: DeliveryPersonnelView) {
-    setError(undefined);
     setPendingId(person.id);
     const status = person.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
     const response = await fetch(
@@ -273,16 +284,27 @@ export function DeliveryPersonnelManager({
       },
     ).catch(() => null);
 
-    if (!response?.ok) {
-      const payload = response ? await readPayload(response) : {};
-      setError(t(payload.error?.message ?? "Unable to update account status."));
+    const payload = response ? await readPayload(response) : {};
+    if (!response?.ok || !payload.data || "personnel" in payload.data) {
+      const message = t(
+        payload.error?.message ?? "Unable to update account status.",
+      );
+      toast.error(message);
     } else {
-      const payload = await readPayload(response);
-      if (payload.data && !("personnel" in payload.data)) {
-        savePerson(payload.data);
-      }
+      savePerson(payload.data);
+      toast.success(
+        t(
+          payload.data.status === "ACTIVE"
+            ? "{name} was activated."
+            : "{name} was deactivated.",
+          { name: payload.data.name },
+        ),
+      );
     }
     setPendingId(undefined);
+    return Boolean(
+      response?.ok && payload.data && !("personnel" in payload.data),
+    );
   }
 
   return (
@@ -315,13 +337,13 @@ export function DeliveryPersonnelManager({
         {temporaryPassword ? (
           <Card
             as="section"
-            className="mt-4 max-w-xl gap-0 bg-amber-50 p-4"
+            className="mt-4 max-w-xl gap-0 bg-warning/10 p-4"
             aria-label={t("Temporary password")}
           >
             <h3 className="font-semibold">
               <Text value={t("Temporary password")} />
             </h3>
-            <p className="mt-1 text-sm text-amber-900">
+            <p className="mt-1 text-sm text-warning">
               <Text
                 value={
                   "Share this securely. It is shown only for this creation response. "
@@ -336,17 +358,9 @@ export function DeliveryPersonnelManager({
       </div>
 
       <section aria-labelledby="delivery-personnel-list-heading">
-        <h2
-          id="delivery-personnel-list-heading"
-          className="text-lg font-semibold"
-        >
+        <h2 id="delivery-personnel-list-heading" className="section-title">
           <Text value={"Delivery personnel "} />
         </h2>
-        {error ? (
-          <div className="mt-4">
-            <FormError>{error}</FormError>
-          </div>
-        ) : null}
         {personnel.length ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {personnel.map((person) => (
@@ -383,30 +397,46 @@ export function DeliveryPersonnelManager({
                       >
                         <Pencil aria-hidden="true" />
                       </IconActionButton>
-                      <IconActionButton
+                      <ConfirmAction
+                        title={t(
+                          person.status === "ACTIVE"
+                            ? "Deactivate delivery person"
+                            : "Activate delivery person",
+                        )}
+                        description={t(
+                          person.status === "ACTIVE"
+                            ? "Deactivate {name}? They will not be able to sign in until their account is activated again."
+                            : "Activate {name} to allow them to sign in again?",
+                          { name: person.name },
+                        )}
+                        confirmLabel={t(
+                          person.status === "ACTIVE"
+                            ? "Deactivate"
+                            : "Activate",
+                        )}
                         variant={
                           person.status === "ACTIVE" ? "destructive" : "success"
                         }
-                        className={
-                          person.status === "ACTIVE"
-                            ? "text-white [html.dark_&]:text-black"
-                            : undefined
-                        }
-                        size="icon-sm"
-                        type="button"
-                        label={`${t(person.status === "ACTIVE" ? "Deactivate" : "Activate")} ${person.name}`}
-                        disabled={pendingId === person.id}
-                        onClick={() => changeStatus(person)}
+                        onConfirm={() => changeStatus(person)}
                       >
-                        {person.status === "ACTIVE" ? (
-                          <CircleX
-                            aria-hidden="true"
-                            className="stroke-white [html.dark_&]:stroke-black"
-                          />
-                        ) : (
-                          <CircleCheck aria-hidden="true" />
-                        )}
-                      </IconActionButton>
+                        <IconActionButton
+                          variant={
+                            person.status === "ACTIVE"
+                              ? "destructive"
+                              : "success"
+                          }
+                          size="icon-sm"
+                          type="button"
+                          label={`${t(person.status === "ACTIVE" ? "Deactivate" : "Activate")} ${person.name}`}
+                          disabled={pendingId === person.id}
+                        >
+                          {person.status === "ACTIVE" ? (
+                            <CircleX aria-hidden="true" />
+                          ) : (
+                            <CircleCheck aria-hidden="true" />
+                          )}
+                        </IconActionButton>
+                      </ConfirmAction>
                     </div>
                   </div>
                 </div>

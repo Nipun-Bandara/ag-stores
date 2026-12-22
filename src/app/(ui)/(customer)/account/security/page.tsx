@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -16,16 +17,16 @@ export default async function SecurityPage() {
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Security"} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text
-          value={
-            "Changing your password requires your current password and signs out other sessions. "
-          }
-        />
-      </p>
+      <PageHeader
+        title={<Text value={"Security"} />}
+        description={
+          <Text
+            value={
+              "Changing your password requires your current password and signs out other sessions. "
+            }
+          />
+        }
+      />
       <PasswordForm />
     </section>
   );

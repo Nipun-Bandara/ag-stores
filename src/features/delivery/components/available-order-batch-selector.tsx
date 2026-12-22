@@ -5,12 +5,12 @@ import { useText } from "@/features/i18n/components/locale-provider";
 import { Text } from "@/features/i18n/components/text";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { useRouter } from "next/navigation";
 
 import type { AvailableDeliveryOrdersView } from "@/services/delivery-order.service";
 import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
@@ -32,8 +32,6 @@ export function AvailableOrderBatchSelector({
   const router = useRouter();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const orderById = new Map(orders.map((order) => [order.id, order]));
 
   function toggle(orderId: string, checked: boolean) {
@@ -55,23 +53,29 @@ export function AvailableOrderBatchSelector({
 
   async function createBatch() {
     setPending(true);
-    setError("");
-    setSuccess("");
     try {
       const response = await fetch("/api/delivery/batches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderIds: selectedIds }),
       });
-      const payload = (await response.json()) as BatchApiPayload;
-      if (!response.ok || !payload.data) {
-        setError(t(payload.error?.message ?? "Unable to create the batch."));
+      const payload = (await response
+        .json()
+        .catch(() => null)) as BatchApiPayload | null;
+      if (
+        !response.ok ||
+        !payload?.data?.id ||
+        !Array.isArray(payload.data.orders)
+      ) {
+        toast.error(
+          t(payload?.error?.message ?? "Unable to create the batch."),
+        );
         if (response.status === 409) router.refresh();
         return;
       }
 
       const count = payload.data.orders.length;
-      setSuccess(
+      toast.success(
         t("Batch {id} created with {count} {orders}.", {
           id: payload.data.id,
           count,
@@ -81,7 +85,7 @@ export function AvailableOrderBatchSelector({
       setSelectedIds([]);
       router.refresh();
     } catch {
-      setError(t("Unable to create the batch."));
+      toast.error(t("Unable to create the batch."));
     } finally {
       setPending(false);
     }
@@ -104,16 +108,13 @@ export function AvailableOrderBatchSelector({
       {suggestedGroups.length > 0 ? (
         <Card
           as="section"
-          className="gap-0 mb-4 bg-blue-50 p-4"
+          className="gap-0 mb-4 bg-info/5 p-4"
           aria-labelledby="route-suggestions-title"
         >
-          <h2
-            id="route-suggestions-title"
-            className="font-semibold text-blue-950"
-          >
+          <h2 id="route-suggestions-title" className="section-title text-info">
             <Text value={"Suggested nearby groups "} />
           </h2>
-          <p className="mt-1 text-sm text-blue-900">
+          <p className="mt-1 text-sm text-info">
             <Text
               value={
                 "Basic straight-line geographic grouping only—not optimized road routes. You make the final selection. "
@@ -122,11 +123,10 @@ export function AvailableOrderBatchSelector({
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {suggestedGroups.map((group, index) => (
-              <Card
-                as="article"
+              <article
                 key={group.id}
                 data-testid="suggested-delivery-group"
-                className="gap-0 p-4"
+                className="min-w-0 border-t pt-4"
               >
                 <p className="text-sm font-semibold">
                   <Text value={"Suggested group "} />
@@ -153,18 +153,18 @@ export function AvailableOrderBatchSelector({
                   variant="outline"
                   type="button"
                   onClick={() => selectSuggestedGroup(group.orderIds)}
-                  className="mt-3 text-blue-950"
+                  className="mt-3 self-start"
                 >
                   <Text value={"Select suggested group "} />
                   {index + 1}
                 </Button>
-              </Card>
+              </article>
             ))}
           </div>
         </Card>
       ) : null}
-      <Card className="gap-0 flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-sm font-medium">
+      <Card className="sticky top-2 z-20 flex-row flex-wrap items-center justify-between gap-2 p-3 shadow-sm">
+        <p role="status" className="text-sm font-medium">
           {selectedIds.length}{" "}
           <CountNoun
             count={selectedIds.length}
@@ -174,7 +174,7 @@ export function AvailableOrderBatchSelector({
           <Text value={"selected "} />
         </p>
         <Button
-          variant="success"
+          variant="default"
           type="button"
           disabled={pending || selectedIds.length === 0}
           onClick={createBatch}
@@ -182,16 +182,6 @@ export function AvailableOrderBatchSelector({
           {pending ? t("Creating batch…") : t("Create delivery batch")}
         </Button>
       </Card>
-      {error ? (
-        <Alert variant="destructive" role="alert" className="mt-3">
-          {error}
-        </Alert>
-      ) : null}
-      {success ? (
-        <Alert variant="success" role="status" className="mt-3">
-          {success}
-        </Alert>
-      ) : null}
 
       <div className="mt-4 grid gap-4">
         {orders.map((order) => (
@@ -199,14 +189,14 @@ export function AvailableOrderBatchSelector({
             as="article"
             key={order.id}
             data-testid="available-order-card"
-            className="gap-0 p-5"
+            className="scroll-mt-36 gap-0 p-4 has-data-checked:ring-2 has-data-checked:ring-primary"
           >
             <Label className="flex cursor-pointer items-start gap-3">
               <Checkbox
                 checked={selectedIds.includes(order.id)}
                 onCheckedChange={(checked) => toggle(order.id, checked)}
                 aria-label={t("Select order {id}", { id: order.id })}
-                className="mt-1 size-4"
+                className="mt-1 size-5"
               />
               <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-4">
                 <span>

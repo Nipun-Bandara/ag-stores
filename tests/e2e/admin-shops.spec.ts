@@ -1,3 +1,4 @@
+import { mobileForTestAccount } from "./helpers/accounts";
 import { randomUUID } from "node:crypto";
 
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -22,8 +23,13 @@ let shopId = "";
 
 async function signIn(page: Page, email: string, destination: string) {
   await page.goto("/auth");
-  await page.getByLabel("Email or phone").fill(email);
-  await page.getByLabel("Password").fill("ChangeMe123!");
+  await page
+    .locator("#login-identifier")
+    .fill(await mobileForTestAccount(email));
+  await page
+    .locator("form:visible")
+    .getByLabel("Password", { exact: true })
+    .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`${destination}$`));
 }
@@ -34,6 +40,14 @@ test.describe.serial("admin shop management", () => {
     const [firstOwner, secondOwner] = await Promise.all([
       prisma.user.create({
         data: {
+          firstName: `Admin E2E Owner One ${suffix.slice(0, 6)}`
+            .split(/\s+/)
+            .slice(0, -1)
+            .join(" "),
+          lastName: `Admin E2E Owner One ${suffix.slice(0, 6)}`
+            .split(/\s+/)
+            .at(-1)!,
+          phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
           name: `Admin E2E Owner One ${suffix.slice(0, 6)}`,
           email: `admin-shop-owner-one-${suffix}@example.test`,
           passwordHash,
@@ -42,6 +56,14 @@ test.describe.serial("admin shop management", () => {
       }),
       prisma.user.create({
         data: {
+          firstName: `Admin E2E Owner Two ${suffix.slice(0, 6)}`
+            .split(/\s+/)
+            .slice(0, -1)
+            .join(" "),
+          lastName: `Admin E2E Owner Two ${suffix.slice(0, 6)}`
+            .split(/\s+/)
+            .at(-1)!,
+          phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
           name: `Admin E2E Owner Two ${suffix.slice(0, 6)}`,
           email: `admin-shop-owner-two-${suffix}@example.test`,
           passwordHash,
@@ -72,12 +94,25 @@ test.describe.serial("admin shop management", () => {
       page.getByRole("heading", { name: "Shop management" }),
     ).toBeVisible();
 
-    await page.getByLabel("Shop owner").selectOption(firstOwnerId);
+    await page.getByRole("combobox", { name: "Shop owner" }).click();
+    await page
+      .getByRole("option", {
+        name: new RegExp(`Admin E2E Owner One ${suffix.slice(0, 6)}`),
+      })
+      .click();
     await page.getByLabel("Shop name").fill(initialName);
     await page.getByLabel("Address").fill("10 Admin E2E Road, Colombo");
     await page.getByLabel("Phone").fill(`+9416${digits}`);
-    await page.getByLabel("Latitude").fill("6.927079");
-    await page.getByLabel("Longitude").fill("79.861244");
+    await page.context().grantPermissions(["geolocation"]);
+    await page
+      .context()
+      .setGeolocation({ latitude: 6.927079, longitude: 79.861244 });
+    await page
+      .getByRole("button", { name: "Use my current location", exact: true })
+      .click();
+    await expect(
+      page.getByText("Location pinned", { exact: true }),
+    ).toBeVisible();
     await page.getByLabel("Open for customer orders").check();
     await page.getByLabel("Minimum order amount (LKR)").fill("250.00");
     await page.getByLabel("Delivery fee (LKR)").fill("100.00");
@@ -90,10 +125,17 @@ test.describe.serial("admin shop management", () => {
       page.getByRole("heading", { name: initialName, level: 1 }),
     ).toBeVisible();
 
-    await page.getByLabel("Shop owner").selectOption(secondOwnerId);
+    await page.getByRole("combobox", { name: "Shop owner" }).click();
+    await page
+      .getByRole("option", {
+        name: new RegExp(`Admin E2E Owner Two ${suffix.slice(0, 6)}`),
+      })
+      .click();
     await page.getByLabel("Shop name").fill(updatedName);
     await page.getByRole("button", { name: "Save shop" }).click();
-    await expect(page.getByRole("status")).toHaveText("Shop details saved.");
+    await expect(
+      page.getByText("Shop details saved.", { exact: true }),
+    ).toBeVisible();
 
     const saved = await prisma.shop.findUniqueOrThrow({
       where: { id: shopId },
@@ -102,6 +144,10 @@ test.describe.serial("admin shop management", () => {
 
     await page
       .getByRole("button", { name: `Deactivate ${updatedName}` })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Deactivate", exact: true })
       .click();
     await expect(
       page.getByRole("button", { name: `Activate ${updatedName}` }),

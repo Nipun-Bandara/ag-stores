@@ -1,4 +1,11 @@
+import {
+  productPageInfo,
+  type ProductPageRequest,
+} from "@/lib/product-pagination";
+import { tierViews, type DiscountTier } from "@/lib/pricing";
+import { firstOrderQuantity } from "@/lib/quantity";
 import { getDb } from "@/db";
+import { deletePhoto, isManagedPhotoUrl } from "@/lib/product-photo-storage";
 import { isUniqueConstraintError } from "@/repositories/auth.repository";
 import {
   PrismaProductRepository,
@@ -23,6 +30,8 @@ type ProductErrorCode =
   | "DUPLICATE_PRODUCT";
 
 export interface ProductView {
+  itemCode: string | null;
+  barcode: string | null;
   id: string;
   shopId: string;
   shopName: string;
@@ -35,6 +44,10 @@ export interface ProductView {
   descriptionEn: string | null;
   descriptionSi: string | null;
   price: string;
+  discountTiers: DiscountTier[];
+  sellingUnit: "UNIT" | "KG";
+  minimumOrderQuantity: number;
+  orderingIncrement: number;
   stockQuantity: number;
   lowStockThreshold: number;
   inventoryStatus: "OUT_OF_STOCK" | "LOW_STOCK" | "AVAILABLE";
@@ -72,12 +85,14 @@ function assertOwner(user: AuthenticatedUser): void {
 
 function toProductView(product: ProductRecord): ProductView {
   const inventoryStatus =
-    product.stockQuantity === 0
+    Number(product.stockQuantity) < firstOrderQuantity(product)
       ? "OUT_OF_STOCK"
-      : product.stockQuantity <= product.lowStockThreshold
+      : Number(product.stockQuantity) <= Number(product.lowStockThreshold)
         ? "LOW_STOCK"
         : "AVAILABLE";
   return {
+    itemCode: product.itemCode,
+    barcode: product.barcode,
     id: product.id,
     shopId: product.shopId,
     shopName: product.shop.name,
@@ -90,8 +105,12 @@ function toProductView(product: ProductRecord): ProductView {
     descriptionEn: product.descriptionEn,
     descriptionSi: product.descriptionSi,
     price: product.price.toFixed(2),
-    stockQuantity: product.stockQuantity,
-    lowStockThreshold: product.lowStockThreshold,
+    discountTiers: tierViews(product.discountTiers),
+    sellingUnit: product.sellingUnit,
+    minimumOrderQuantity: Number(product.minimumOrderQuantity),
+    orderingIncrement: Number(product.orderingIncrement),
+    stockQuantity: Number(product.stockQuantity),
+    lowStockThreshold: Number(product.lowStockThreshold),
     inventoryStatus,
     imageUrl: product.imageUrl,
     isAvailable: product.isAvailable,
@@ -107,7 +126,7 @@ async function handleWrite<T>(operation: () => Promise<T>): Promise<T> {
     if (isUniqueConstraintError(error)) {
       throw new ProductError(
         "DUPLICATE_PRODUCT",
-        "That shop already has a product with this English name.",
+        "That shop already has a product with this English name, item code or barcode.",
         409,
       );
     }
@@ -170,13 +189,34 @@ export async function createProduct(
   repository: ProductRepository = getProductRepository(),
 ): Promise<ProductView> {
   assertOwner(user);
+  if (
+    isManagedPhotoUrl(input.imageUrl) ||
+    (input.imageUploadId && input.imageUrl)
+  )
+    throw new ProductError(
+      "PRODUCT_NOT_FOUND",
+      "Invalid photo reference. Choose the photo again.",
+      400,
+    );
   await assertOwnedCategory(
     user.id,
     input.shopId,
     input.categoryId,
     repository,
   );
-  return toProductView(await handleWrite(() => repository.create(input)));
+  return toProductView(
+    await handleWrite(() =>
+      repository.create(
+        {
+          ...input,
+          minimumOrderQuantity:
+            input.sellingUnit === "KG" ? input.minimumOrderQuantity : 1,
+          orderingIncrement: input.sellingUnit === "KG" ? 0.001 : 1,
+        },
+        user.id,
+      ),
+    ),
+  );
 }
 
 export async function updateProduct(
@@ -190,15 +230,40 @@ export async function updateProduct(
   if (!existing) {
     throw new ProductError("PRODUCT_NOT_FOUND", "Product not found.", 404);
   }
+  if (isManagedPhotoUrl(input.imageUrl) && input.imageUrl !== existing.imageUrl)
+    throw new ProductError(
+      "PRODUCT_NOT_FOUND",
+      "Invalid photo reference. Choose the photo again.",
+      400,
+    );
   await assertOwnedCategory(
     user.id,
     existing.shopId,
     input.categoryId,
     repository,
   );
-  return toProductView(
-    await handleWrite(() => repository.update(user.id, productId, input)),
+  const updated = await handleWrite(() =>
+    repository.update(user.id, productId, input),
   );
+  if (
+    existing.imageStorageKey &&
+    existing.imageStorageKey !== updated.imageStorageKey
+  ) {
+    const key = existing.imageStorageKey;
+    try {
+      const db = getDb();
+      if (!(await db.product.count({ where: { imageStorageKey: key } }))) {
+        await deletePhoto(key);
+        await db.productPhotoUpload.updateMany({
+          where: { storageKey: key, deletedAt: null },
+          data: { deletedAt: new Date(), purgedAt: new Date() },
+        });
+      }
+    } catch (error) {
+      console.error("Deferred product photo cleanup", error);
+    }
+  }
+  return toProductView(updated);
 }
 
 export async function setProductAvailability(
@@ -236,4 +301,23 @@ export async function updateProductStock(
     throw new ProductError("PRODUCT_NOT_FOUND", "Product not found.", 404);
   }
   return toProductView(product);
+}
+
+export async function getOwnerProductPage(
+  user: AuthenticatedUser,
+  filters: ProductFilters,
+  request: ProductPageRequest,
+  repository: ProductRepository = getProductRepository(),
+) {
+  assertOwner(user);
+  const pagination = productPageInfo(
+    await repository.countOwned(user.id, filters),
+    request,
+  );
+  const products = await repository.findManyOwned(user.id, {
+    ...filters,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+  });
+  return { products: products.map(toProductView), ...pagination };
 }

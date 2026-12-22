@@ -1,7 +1,6 @@
-import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-
 import { AddToCartButton } from "@/features/cart/components/add-to-cart-button";
+import { CompactProductPrice } from "./compact-product-price";
 import {
   getDictionary,
   localizeBilingual,
@@ -9,6 +8,7 @@ import {
   type Locale,
 } from "@/lib/i18n/config";
 import type { StorefrontProductView } from "@/services/storefront.service";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
 
@@ -23,69 +23,60 @@ export function ProductCard({
 }) {
   const copy = getDictionary(locale).storefront;
   const name = localizeBilingual(product.nameEn, product.nameSi, locale);
-
+  const href = routePath(`/products/${product.id}`, locale, localizedRoute);
+  const cartProduct = { ...product, name };
   return (
     <Card
       as="article"
-      className="gap-0 overflow-hidden py-0"
+      className="h-full gap-4 p-4 transition-colors hover:ring-primary/40"
       data-testid="product-card"
     >
-      <div className="relative">
-        <ImageWithFallback
-          src={product.imageUrl}
-          alt={name}
-          fallback={copy.noImage}
-          className="aspect-[16/10] w-full"
-        />
-        <Badge
-          variant={product.isOutOfStock ? "destructive" : "success"}
-          className="absolute left-3 top-3"
+      <div className="flex items-start gap-4">
+        <Link
+          href={href}
+          aria-label={`${copy.viewProduct}: ${name}`}
+          className="shrink-0 rounded-lg"
         >
-          {product.isOutOfStock ? copy.outOfStock : copy.inStock}
-        </Badge>
-      </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
+          <ImageWithFallback
+            src={product.imageUrl}
+            alt={name}
+            fallback={copy.noImage}
+            sizes="96px"
+            className="size-20 rounded-lg sm:size-24"
+          />
+        </Link>
         <div className="min-w-0">
-          <p className="break-words text-xs font-medium text-muted-foreground">
+          <h3 className="text-base font-semibold leading-snug">
+            <Link
+              href={href}
+              className="hover:text-primary"
+              title={copy.viewProduct}
+            >
+              {name}
+            </Link>
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
             {localizeBilingual(
               product.categoryNameEn,
               product.categoryNameSi,
               locale,
             )}
           </p>
-          <h3 className="mt-1 break-words text-base font-semibold leading-snug">
-            <Link
-              href={routePath(
-                `/products/${product.id}`,
-                locale,
-                localizedRoute,
-              )}
-              className="text-foreground hover:text-primary"
-              title={copy.viewProduct}
-            >
-              {name}
-            </Link>
-          </h3>
-          <p className="mt-1 break-words text-xs text-muted-foreground">
-            {product.shopName}
-          </p>
+          <div className="mt-2">
+            <CompactProductPrice product={cartProduct} locale={locale} />
+          </div>
         </div>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="font-bold text-foreground">LKR {product.price}</p>
-          <AddToCartButton
-            compact
-            locale={locale}
-            product={{
-              id: product.id,
-              name,
-              nameEn: product.nameEn,
-              nameSi: product.nameSi,
-              price: product.price,
-              stockQuantity: product.stockQuantity,
-              imageUrl: product.imageUrl,
-            }}
-          />
-        </div>
+      </div>
+      <div className="action-group mt-auto justify-between border-t pt-3">
+        <Badge variant={product.isOutOfStock ? "destructive" : "success"}>
+          {product.isOutOfStock ? copy.outOfStock : copy.inStock}
+        </Badge>
+        <AddToCartButton
+          compact
+          locale={locale}
+          localizedRoute={localizedRoute}
+          product={cartProduct}
+        />
       </div>
     </Card>
   );

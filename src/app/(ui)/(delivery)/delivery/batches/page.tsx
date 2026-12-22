@@ -30,7 +30,7 @@ export default async function DeliveryBatchesPage() {
           <p className="text-sm font-medium text-muted-foreground">
             <Text value={"Delivery workspace "} />
           </p>
-          <h1 className="mt-2 text-3xl font-semibold">
+          <h1 className="mt-2 page-title">
             <Text value={"Active batches"} />
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">

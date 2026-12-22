@@ -1,11 +1,13 @@
 "use client";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { useText } from "@/features/i18n/components/locale-provider";
 import { Text } from "@/features/i18n/components/text";
 
 import { useState, type FormEvent } from "react";
 import { CircleCheck, MapPin, Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
-import { FormError, FormField } from "@/features/auth/components/form-fields";
+import { FormField } from "@/features/auth/components/form-fields";
 import type { CustomerAddressView } from "@/services/customer-address.service";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,22 +33,21 @@ interface AddressFormProps {
 }
 
 async function readPayload(response: Response): Promise<ApiPayload> {
-  return (await response.json().catch(() => ({}))) as ApiPayload;
+  return ((await response.json().catch(() => ({}))) ?? {}) as ApiPayload;
 }
 
 function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
   const t = useText();
-  const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const [missingLocation, setMissingLocation] = useState(false);
   const [location, setLocation] = useState(() =>
     parsePickedLocation(address?.latitude, address?.longitude),
   );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(undefined);
     if (!location) {
-      setError(t("Choose a location before saving."));
+      setMissingLocation(true);
       return;
     }
     setPending(true);
@@ -71,15 +72,15 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
       },
     ).catch(() => null);
 
-    if (!response?.ok) {
-      const payload = response ? await readPayload(response) : {};
-      setError(t(payload.error?.message ?? "Unable to save this address."));
+    const payload = response ? await readPayload(response) : {};
+    if (!response?.ok || !payload.data?.id) {
+      toast.error(t(payload.error?.message ?? "Unable to save this address."));
       setPending(false);
       return;
     }
 
-    const payload = await readPayload(response);
-    if (payload.data) onSaved(payload.data);
+    onSaved(payload.data);
+    toast.success(t(address ? "Address updated." : "Address added."));
     if (!address) {
       formElement.reset();
       setLocation(null);
@@ -90,7 +91,7 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
   return (
     <Card className="gap-0 p-5">
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title">
           {address ? (
             <>
               <Text value="Edit" /> {address.label}
@@ -116,7 +117,18 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
           maxLength={1000}
           required
         />
-        <LocationPicker value={location} onChange={setLocation} />
+        <LocationPicker
+          value={location}
+          onChange={(point) => {
+            setLocation(point);
+            setMissingLocation(false);
+          }}
+        />
+        {missingLocation && (
+          <p role="alert" className="text-sm text-destructive">
+            {t("Choose a location before saving.")}
+          </p>
+        )}
         <Label className="flex items-center gap-2 text-sm font-medium">
           <Checkbox
             name="isDefault"
@@ -125,10 +137,9 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
           />
           <Text value={"Use as default address "} />
         </Label>
-        {error ? <FormError>{error}</FormError> : null}
         <div className="flex flex-wrap gap-3">
           <Button
-            variant="success"
+            variant="default"
             type="submit"
             disabled={pending}
             className="h-10"
@@ -163,7 +174,6 @@ export function AddressManager({
   const t = useText();
   const [addresses, setAddresses] = useState(initialAddresses);
   const [editingId, setEditingId] = useState<string>();
-  const [error, setError] = useState<string>();
   const [pendingId, setPendingId] = useState<string>();
   const editingAddress = addresses.find(({ id }) => id === editingId);
 
@@ -184,16 +194,15 @@ export function AddressManager({
   }
 
   async function setDefault(addressId: string) {
-    setError(undefined);
     setPendingId(addressId);
     const response = await fetch(
       `/api/account/addresses/${addressId}/default`,
       { method: "POST" },
     ).catch(() => null);
 
-    if (!response?.ok) {
-      const payload = response ? await readPayload(response) : {};
-      setError(
+    const payload = response ? await readPayload(response) : {};
+    if (!response?.ok || !payload.data?.id) {
+      toast.error(
         t(payload.error?.message ?? "Unable to set the default address."),
       );
     } else {
@@ -203,12 +212,12 @@ export function AddressManager({
           isDefault: item.id === addressId,
         })),
       );
+      toast.success(t("Default address updated."));
     }
     setPendingId(undefined);
   }
 
   async function deleteAddress(addressId: string) {
-    setError(undefined);
     setPendingId(addressId);
     const response = await fetch(`/api/account/addresses/${addressId}`, {
       method: "DELETE",
@@ -216,7 +225,9 @@ export function AddressManager({
 
     if (!response?.ok) {
       const payload = response ? await readPayload(response) : {};
-      setError(t(payload.error?.message ?? "Unable to delete this address."));
+      toast.error(
+        t(payload.error?.message ?? "Unable to delete this address."),
+      );
     } else {
       const deletedWasDefault = addresses.some(
         (item) => item.id === addressId && item.isDefault,
@@ -234,8 +245,10 @@ export function AddressManager({
         }
         return next;
       });
+      toast.success(t("Address deleted."));
     }
     setPendingId(undefined);
+    return Boolean(response?.ok);
   }
 
   return (
@@ -247,14 +260,9 @@ export function AddressManager({
         onSaved={saveAddress}
       />
       <section aria-labelledby="saved-addresses-heading">
-        <h2 id="saved-addresses-heading" className="text-lg font-semibold">
+        <h2 id="saved-addresses-heading" className="section-title">
           <Text value={"Saved addresses "} />
         </h2>
-        {error ? (
-          <div className="mt-4">
-            <FormError>{error}</FormError>
-          </div>
-        ) : null}
         {addresses.length === 0 ? (
           <Empty className="mt-4">
             <EmptyHeader>
@@ -304,15 +312,24 @@ export function AddressManager({
                       <CircleCheck aria-hidden="true" />
                     </IconActionButton>
                   ) : null}
-                  <IconActionButton
-                    variant="destructive"
-                    type="button"
-                    label={`${t("Delete")} ${item.label}`}
-                    disabled={pendingId === item.id}
-                    onClick={() => deleteAddress(item.id)}
+                  <ConfirmAction
+                    title={t("Delete address")}
+                    description={t(
+                      "Delete {name}? You will need to add it again to use it for future orders.",
+                      { name: item.label },
+                    )}
+                    confirmLabel={t("Delete")}
+                    onConfirm={() => deleteAddress(item.id)}
                   >
-                    <Trash2 aria-hidden="true" />
-                  </IconActionButton>
+                    <IconActionButton
+                      variant="destructive"
+                      type="button"
+                      label={`${t("Delete")} ${item.label}`}
+                      disabled={pendingId === item.id}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </IconActionButton>
+                  </ConfirmAction>
                 </div>
               </Card>
             ))}

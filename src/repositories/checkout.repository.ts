@@ -1,4 +1,9 @@
 import {
+  quantityValid,
+  SellingSetupError,
+  type SellingUnit,
+} from "@/lib/quantity";
+import {
   CatalogStatus,
   Prisma,
   type PrismaClient,
@@ -12,6 +17,13 @@ const reservedProductSelect = {
   shopId: true,
   nameEn: true,
   price: true,
+  discountTiers: {
+    orderBy: { position: "asc" as const },
+    select: { minimumQuantity: true, discountAmount: true },
+  },
+  sellingUnit: true,
+  minimumOrderQuantity: true,
+  orderingIncrement: true,
   stockQuantity: true,
   isAvailable: true,
   category: { select: { status: true } },
@@ -26,6 +38,10 @@ const orderConfirmationSelect = {
   subtotal: true,
   deliveryFee: true,
   total: true,
+  estimatedSubtotal: true,
+  estimatedTotal: true,
+  packingRequired: true,
+  packingFinalizedAt: true,
   customerNote: true,
   createdAt: true,
   shop: { select: { name: true } },
@@ -37,7 +53,11 @@ const orderConfirmationSelect = {
     select: {
       productId: true,
       quantity: true,
+      sellingUnit: true,
       unitPrice: true,
+      regularPrice: true,
+      appliedDiscount: true,
+      packedQuantity: true,
       product: { select: { nameEn: true, nameSi: true } },
     },
   },
@@ -71,13 +91,21 @@ export interface ShopCheckoutSettingsRecord {
 
 export interface CheckoutOrderData {
   customerId: string;
+  idempotencyKey?: string | null;
   shopId: string;
   deliveryAddressId: string;
   subtotal: string;
   deliveryFee: string;
   total: string;
   customerNote: string | null;
-  items: Array<{ productId: string; quantity: number; unitPrice: string }>;
+  items: Array<{
+    productId: string;
+    quantity: number;
+    unitPrice: string;
+    regularPrice: string;
+    appliedDiscount: string;
+    sellingUnit: SellingUnit;
+  }>;
 }
 
 export interface CheckoutTransaction {
@@ -91,6 +119,10 @@ export interface CheckoutTransaction {
     quantity: number,
   ): Promise<ReservedProductRecord | null>;
   findProduct(productId: string): Promise<ReservedProductRecord | null>;
+  findOrderByIdempotencyKey(
+    customerId: string,
+    idempotencyKey: string,
+  ): Promise<OrderConfirmationRecord | null>;
   createOrder(data: CheckoutOrderData): Promise<OrderConfirmationRecord>;
   createNotifications(
     notifications: readonly NotificationCreateRecord[],
@@ -104,6 +136,10 @@ export interface CheckoutRepository {
   findOrderForCustomer(
     customerId: string,
     orderId: string,
+  ): Promise<OrderConfirmationRecord | null>;
+  findOrderByIdempotencyKey(
+    customerId: string,
+    idempotencyKey: string,
   ): Promise<OrderConfirmationRecord | null>;
 }
 
@@ -141,6 +177,13 @@ class PrismaCheckoutTransaction implements CheckoutTransaction {
     productId: string,
     quantity: number,
   ): Promise<ReservedProductRecord | null> {
+    await this.prisma
+      .$queryRaw`SELECT "id" FROM "products" WHERE "id" = ${productId}::uuid FOR UPDATE`;
+    const product = await this.findProduct(productId);
+    if (product && !quantityValid(quantity, product))
+      throw new SellingSetupError(
+        "Quantity does not meet the product minimum or increment.",
+      );
     const updated = await this.prisma.product.updateMany({
       where: {
         id: productId,
@@ -162,15 +205,26 @@ class PrismaCheckoutTransaction implements CheckoutTransaction {
     });
   }
 
+  findOrderByIdempotencyKey(
+    customerId: string,
+    idempotencyKey: string,
+  ): Promise<OrderConfirmationRecord | null> {
+    return findOrderByIdempotencyKey(this.prisma, customerId, idempotencyKey);
+  }
+
   async createOrder(data: CheckoutOrderData): Promise<OrderConfirmationRecord> {
     const created = await this.prisma.order.create({
       data: {
         customerId: data.customerId,
+        idempotencyKey: data.idempotencyKey ?? null,
         shopId: data.shopId,
         deliveryAddressId: data.deliveryAddressId,
         subtotal: data.subtotal,
         deliveryFee: data.deliveryFee,
         total: data.total,
+        estimatedSubtotal: data.subtotal,
+        estimatedTotal: data.total,
+        packingRequired: data.items.some((item) => item.sellingUnit === "KG"),
         customerNote: data.customerNote,
         items: { create: data.items },
       },
@@ -219,4 +273,22 @@ export class PrismaCheckoutRepository implements CheckoutRepository {
       select: orderConfirmationSelect,
     });
   }
+
+  findOrderByIdempotencyKey(
+    customerId: string,
+    idempotencyKey: string,
+  ): Promise<OrderConfirmationRecord | null> {
+    return findOrderByIdempotencyKey(this.prisma, customerId, idempotencyKey);
+  }
+}
+
+function findOrderByIdempotencyKey(
+  prisma: Prisma.TransactionClient,
+  customerId: string,
+  idempotencyKey: string,
+): Promise<OrderConfirmationRecord | null> {
+  return prisma.order.findUnique({
+    where: { customerId_idempotencyKey: { customerId, idempotencyKey } },
+    select: orderConfirmationSelect,
+  });
 }

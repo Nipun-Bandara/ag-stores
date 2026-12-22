@@ -1,4 +1,9 @@
 "use client";
+import { toast } from "sonner";
+import { ConfirmAction } from "@/components/ui/confirm-action";
+
+import { ProductPrice } from "@/features/pricing/price-display";
+import { firstOrderQuantity } from "@/lib/quantity";
 import { BilingualText } from "@/features/i18n/components/bilingual-text";
 import { useLocale, useText } from "@/features/i18n/components/locale-provider";
 import { Text } from "@/features/i18n/components/text";
@@ -8,7 +13,6 @@ import { CircleCheck, CircleX, Pencil, Save } from "lucide-react";
 
 import Link from "next/link";
 
-import { FormError } from "@/features/auth/components/form-fields";
 import type { ProductView } from "@/services/product.service";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -23,6 +27,7 @@ import { localizeBilingual } from "@/lib/i18n/config";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { ImageWithFallback } from "@/components/ui/image-with-fallback";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 interface ApiPayload {
@@ -42,7 +47,7 @@ function StockForm({
 }: {
   product: ProductView;
   onSaved: (product: ProductView) => void;
-  onToggleAvailability: () => void;
+  onToggleAvailability: () => Promise<boolean>;
   availabilityPending: boolean;
 }) {
   const t = useText();
@@ -76,9 +81,12 @@ function StockForm({
   }
 
   return (
-    <form className="mt-auto flex flex-wrap items-end gap-2 border-t border-border pt-4" onSubmit={handleSubmit}>
+    <form
+      className="mt-auto flex flex-wrap items-end gap-2 border-t border-border pt-3"
+      onSubmit={handleSubmit}
+    >
       <Label
-        className="order-1 w-full text-xs font-medium @min-[420px]/product-card:order-2 @min-[420px]/product-card:w-36"
+        className="order-1 w-full min-w-0 text-xs font-medium @min-[460px]/product-card:order-2 @min-[460px]/product-card:w-auto @min-[460px]/product-card:flex-1"
         htmlFor={`threshold-${product.id}`}
       >
         <Text value={"Low-stock threshold "} />
@@ -87,32 +95,33 @@ function StockForm({
           name="lowStockThreshold"
           type="number"
           min="0"
-          step="1"
+          step={product.sellingUnit === "KG" ? "0.001" : "1"}
           defaultValue={product.lowStockThreshold}
-          className="mt-1 block h-9 w-full"
+          className="mt-2 block"
           required
         />
       </Label>
       <Label
-        className="order-2 w-20 text-xs font-medium @min-[420px]/product-card:order-1"
+        className="order-2 min-w-0 flex-1 text-xs font-medium @min-[460px]/product-card:order-1"
         htmlFor={`stock-${product.id}`}
       >
-        <Text value={"Stock "} />
+        <Text value={"Stock "} /> (
+        {product.sellingUnit === "KG" ? "kg" : t("units")})
         <Input
           id={`stock-${product.id}`}
           name="stockQuantity"
           type="number"
           min="0"
-          step="1"
+          step={product.sellingUnit === "KG" ? "0.001" : "1"}
           defaultValue={product.stockQuantity}
-          className="mt-1 block h-9 w-full"
+          className="mt-2 block"
           required
         />
       </Label>
-      <div className="order-3 flex items-center gap-2">
+      <div className="action-group order-3">
         <IconActionButton
-          variant="success"
-          size="icon-sm"
+          variant="default"
+          size="icon"
           type="submit"
           label={pending ? t("Updating…") : t("Update stock")}
           disabled={pending}
@@ -124,7 +133,10 @@ function StockForm({
             render={
               <Link
                 href={`/owner/products/${product.id}/edit`}
-                className={buttonVariants({ variant: "outline", size: "icon-sm" })}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon",
+                })}
                 aria-label={editLabel}
               >
                 <Pencil aria-hidden="true" />
@@ -133,21 +145,41 @@ function StockForm({
           />
           <TooltipContent>{editLabel}</TooltipContent>
         </Tooltip>
-        <IconActionButton
-          variant={product.isAvailable ? "destructive" : "success"}
-          className={product.isAvailable ? "text-white [html.dark_&]:text-black" : undefined}
-          size="icon-sm"
-          type="button"
-          label={`${t(product.isAvailable ? "Mark unavailable" : "Mark available")} ${productName}`}
-          disabled={availabilityPending}
-          onClick={onToggleAvailability}
-        >
-          {product.isAvailable ? (
-            <CircleX aria-hidden="true" className="stroke-white [html.dark_&]:stroke-black" />
-          ) : (
-            <CircleCheck aria-hidden="true" />
+        <ConfirmAction
+          title={t(
+            product.isAvailable
+              ? "Mark product unavailable"
+              : "Mark product available",
           )}
-        </IconActionButton>
+          description={t(
+            product.isAvailable
+              ? "Mark {name} unavailable? Customers will no longer be able to add it to their cart."
+              : "Make {name} available for customer orders again?",
+            { name: productName },
+          )}
+          confirmLabel={t(
+            product.isAvailable ? "Mark unavailable" : "Mark available",
+          )}
+          variant={product.isAvailable ? "destructive" : "success"}
+          onConfirm={onToggleAvailability}
+        >
+          <IconActionButton
+            variant="outline"
+            className={
+              product.isAvailable ? "text-destructive" : "text-success"
+            }
+            size="icon"
+            type="button"
+            label={`${t(product.isAvailable ? "Mark unavailable" : "Mark available")} ${productName}`}
+            disabled={availabilityPending}
+          >
+            {product.isAvailable ? (
+              <CircleX aria-hidden="true" />
+            ) : (
+              <CircleCheck aria-hidden="true" />
+            )}
+          </IconActionButton>
+        </ConfirmAction>
       </div>
       {error ? (
         <Alert variant="destructive" role="alert" className="order-4 w-full">
@@ -164,9 +196,9 @@ export function ProductList({
   initialProducts: ProductView[];
 }) {
   const t = useText();
+  const locale = useLocale();
   const [products, setProducts] = useState(initialProducts);
   const [pendingId, setPendingId] = useState<string>();
-  const [error, setError] = useState<string>();
 
   function saveProduct(saved: ProductView) {
     setProducts((current) =>
@@ -175,7 +207,6 @@ export function ProductList({
   }
 
   async function toggleAvailability(product: ProductView) {
-    setError(undefined);
     setPendingId(product.id);
     const response = await fetch(
       `/api/owner/products/${product.id}/availability`,
@@ -188,12 +219,18 @@ export function ProductList({
 
     if (!response?.ok) {
       const payload = response ? await readPayload(response) : {};
-      setError(t(payload.error?.message ?? "Unable to update availability."));
+      toast.error(
+        t(payload.error?.message ?? "Unable to update availability."),
+      );
     } else {
       const payload = await readPayload(response);
-      if (payload.data) saveProduct(payload.data);
+      if (payload.data) {
+        saveProduct(payload.data);
+        toast.success(t("Product availability updated."));
+      }
     }
     setPendingId(undefined);
+    return Boolean(response?.ok);
   }
 
   if (products.length === 0) {
@@ -210,12 +247,15 @@ export function ProductList({
 
   return (
     <div className="mt-6">
-      {error ? <FormError>{error}</FormError> : null}
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         {products.map((product) => (
-          <Card as="article" key={product.id} className="@container/product-card gap-0 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
+          <Card
+            as="article"
+            key={product.id}
+            className="@container/product-card min-w-0 gap-3 p-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <h2 className="break-words font-semibold">
                   <BilingualText
                     english={product.nameEn}
@@ -229,22 +269,36 @@ export function ProductList({
                   />{" "}
                   · {product.shopName}
                 </p>
-                {product.imageUrl ? (
-                  <a
-                    href={product.imageUrl}
-                    rel="noreferrer"
-                    target="_blank"
-                    className="mt-2 inline-block text-xs text-primary hover:underline"
-                  >
-                    <Text value={"View image "} />
-                  </a>
-                ) : null}
+                <ImageWithFallback
+                  src={product.imageUrl}
+                  alt={localizeBilingual(
+                    product.nameEn,
+                    product.nameSi,
+                    locale,
+                  )}
+                  fallback={t("No photo")}
+                  className="mt-2 aspect-square w-20 rounded-md border border-border"
+                  sizes="80px"
+                />
               </div>
-              <div className="flex flex-col items-end gap-2">
-                <Badge variant="secondary">
+              <div className="flex max-w-1/2 flex-col items-end gap-1.5">
+                <Badge
+                  variant="secondary"
+                  className="max-w-full whitespace-normal"
+                >
                   {product.isAvailable ? t("Available") : t("Unavailable")}
                 </Badge>
-                <Badge variant="warning" data-testid="inventory-status">
+                <Badge
+                  variant={
+                    product.inventoryStatus === "OUT_OF_STOCK"
+                      ? "destructive"
+                      : product.inventoryStatus === "LOW_STOCK"
+                        ? "warning"
+                        : "success"
+                  }
+                  className="max-w-full whitespace-normal"
+                  data-testid="inventory-status"
+                >
                   {product.inventoryStatus === "OUT_OF_STOCK"
                     ? t("Out of stock")
                     : product.inventoryStatus === "LOW_STOCK"
@@ -253,26 +307,41 @@ export function ProductList({
                 </Badge>
               </div>
             </div>
-            <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <div>
+            <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
-                  <Text value={t("Price")} />
+                  <Text value="Item code" />
                 </dt>
-                <dd className="font-medium">{product.price}</dd>
+                <dd className="break-all font-medium">
+                  {product.itemCode ?? t("Not set")}
+                </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">
-                  <Text value={t("Stock")} />
+                  <Text value="Barcode (optional)" />
                 </dt>
-                <dd className="font-medium">{product.stockQuantity}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">
-                  <Text value={t("Low-stock threshold")} />
-                </dt>
-                <dd className="font-medium">{product.lowStockThreshold}</dd>
+                <dd className="break-all font-medium">
+                  {product.barcode ?? "—"}
+                </dd>
               </div>
             </dl>
+            <div className="flex flex-wrap items-end justify-between gap-2 text-sm">
+              <ProductPrice
+                regularPrice={product.price}
+                quantity={firstOrderQuantity(product)}
+                discountTiers={product.discountTiers}
+                sellingUnit={product.sellingUnit}
+                locale={locale}
+              />
+
+              <p className="text-xs text-muted-foreground">
+                <Text value="Minimum order quantity" />:{" "}
+                {product.sellingUnit === "KG"
+                  ? product.minimumOrderQuantity.toFixed(3)
+                  : product.minimumOrderQuantity}{" "}
+                <Text value={product.sellingUnit === "KG" ? "kg" : "units"} />
+              </p>
+            </div>
             <StockForm
               product={product}
               onSaved={saveProduct}

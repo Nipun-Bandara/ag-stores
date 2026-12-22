@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
@@ -18,12 +19,14 @@ export default async function AdminDeliveryPersonnelPage() {
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value={"Delivery personnel administration "} />
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text value={"View and manage delivery accounts across every shop. "} />
-      </p>
+      <PageHeader
+        title={<Text value={"Delivery personnel administration "} />}
+        description={
+          <Text
+            value={"View and manage delivery accounts across every shop. "}
+          />
+        }
+      />
       <DeliveryPersonnelManager initialData={data} />
     </section>
   );

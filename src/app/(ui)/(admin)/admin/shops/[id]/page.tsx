@@ -1,8 +1,8 @@
+import { BackLink } from "@/components/ui/back-link";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import type { Metadata } from "next";
 
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { UserRole } from "@/generated/prisma/client";
@@ -12,6 +12,7 @@ import { requireRole } from "@/lib/auth/server";
 import { AdminShopError, getAdminShop } from "@/services/admin-shop.service";
 import { adminShopIdSchema } from "@/validations/admin-shop";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -38,30 +39,36 @@ export default async function AdminShopDetailPage({
 
   return (
     <section className="min-w-0 w-full">
-      <Link href="/admin/shops" className="text-sm font-medium underline">
-        <Text value={"← Back to shops "} />
-      </Link>
-      <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
-        <div>
+      <BackLink href="/admin/shops">
+        <Text value="Back to shops" />
+      </BackLink>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
           <p className="text-sm text-muted-foreground">
             <Text value={"Shop details"} />
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-            {data.shop.name}
-          </h1>
+          <h1 className="mt-1 break-words page-title">{data.shop.name}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             <Text value={"Owned by "} />
             {data.shop.owner.name}
           </p>
         </div>
-        <AdminShopStatusControl
-          shopId={data.shop.id}
-          shopName={data.shop.name}
-          initialIsActive={data.shop.isActive}
-        />
+        <div className="flex items-center gap-3">
+          <Badge variant={data.shop.isActive ? "success" : "secondary"}>
+            <Text value={data.shop.isActive ? "Active" : "Inactive"} />
+          </Badge>
+          <Badge variant="secondary">
+            <Text value={data.shop.isOpen ? "Open" : "Closed"} />
+          </Badge>
+          <AdminShopStatusControl
+            shopId={data.shop.id}
+            shopName={data.shop.name}
+            initialIsActive={data.shop.isActive}
+          />
+        </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(
           [
             ["Categories", data.shop.counts.categories],
@@ -71,17 +78,23 @@ export default async function AdminShopDetailPage({
           ] as const
         ).map(([label, count]) => (
           <Card key={label} className="gap-0 p-4">
-            <p className="text-xs font-medium text-muted-foreground">{label}</p>
+            <p className="text-xs font-medium text-muted-foreground">
+              <Text value={label} />
+            </p>
             <p className="mt-2 text-2xl font-semibold">{count}</p>
           </Card>
         ))}
       </div>
 
-      <section className="mt-8" aria-labelledby="edit-shop-heading">
-        <h2 id="edit-shop-heading" className="mb-4 text-lg font-semibold">
+      <section className="mt-6" aria-labelledby="edit-shop-heading">
+        <h2 id="edit-shop-heading" className="mb-4 section-title">
           <Text value={"Edit shop "} />
         </h2>
-        <AdminShopForm owners={data.owners} shop={data.shop} />
+        <AdminShopForm
+          key={`${data.shop.id}:${data.shop.updatedAt}`}
+          owners={data.owners}
+          shop={data.shop}
+        />
       </section>
     </section>
   );

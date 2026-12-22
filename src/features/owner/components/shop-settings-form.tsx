@@ -3,6 +3,7 @@ import { useText } from "@/features/i18n/components/locale-provider";
 import { Text } from "@/features/i18n/components/text";
 
 import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
 import type { ShopSettingsView } from "@/services/shop-settings.service";
 import { Label } from "@/components/ui/label";
@@ -10,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import {
   LocationPicker,
@@ -25,8 +25,6 @@ interface ResponsePayload {
 export function ShopSettingsForm({ initial }: { initial: ShopSettingsView }) {
   const t = useText();
   const [settings, setSettings] = useState(initial);
-  const [message, setMessage] = useState<string>();
-  const [isError, setIsError] = useState(false);
   const [pending, setPending] = useState(false);
   const [location, setLocation] = useState(() =>
     parsePickedLocation(initial.latitude, initial.longitude),
@@ -35,13 +33,10 @@ export function ShopSettingsForm({ initial }: { initial: ShopSettingsView }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!location) {
-      setMessage(t("Choose a location before saving."));
-      setIsError(true);
+      toast.error(t("Choose a location before saving."));
       return;
     }
     setPending(true);
-    setMessage(undefined);
-    setIsError(false);
     const form = new FormData(event.currentTarget);
     const response = await fetch("/api/owner/shop-settings", {
       method: "PATCH",
@@ -57,14 +52,14 @@ export function ShopSettingsForm({ initial }: { initial: ShopSettingsView }) {
         minimumOrderAmount: form.get("minimumOrderAmount"),
         deliveryFee: form.get("deliveryFee"),
         maximumDeliveryRadiusKm: form.get("maximumDeliveryRadiusKm"),
+        weightDifferenceAllowancePct: form.get("weightDifferenceAllowancePct"),
       }),
-    });
-    const payload = (await response
-      .json()
-      .catch(() => ({}))) as ResponsePayload;
-    if (!response.ok || !payload.data) {
-      setMessage(t(payload.error?.message ?? "Unable to save shop settings."));
-      setIsError(true);
+    }).catch(() => null);
+    const payload = response
+      ? ((await response.json().catch(() => ({}))) as ResponsePayload)
+      : {};
+    if (!response?.ok || !payload.data?.id) {
+      toast.error(t(payload.error?.message ?? "Unable to save shop settings."));
       setPending(false);
       return;
     }
@@ -72,17 +67,17 @@ export function ShopSettingsForm({ initial }: { initial: ShopSettingsView }) {
     setLocation(
       parsePickedLocation(payload.data.latitude, payload.data.longitude),
     );
-    setMessage(t("Shop settings saved."));
+    toast.success(t("Shop settings saved."));
     setPending(false);
   }
 
-  const inputClass = "mt-1.5 h-10 w-full";
+  const inputClass = "mt-2";
 
   return (
     <Card className="gap-0 p-5 sm:p-6">
       <form onSubmit={submit} className="space-y-5">
         {!settings.isActive ? (
-          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
             <Text
               value={
                 "This shop is administratively inactive. Customers cannot browse or order from it until an administrator reactivates it. "
@@ -178,18 +173,26 @@ export function ShopSettingsForm({ initial }: { initial: ShopSettingsView }) {
             </span>
           </Label>
         </div>
+        <Label className="block max-w-xs text-sm font-medium">
+          <Text value="Packed-weight difference allowance (%)" />
+          <Input
+            name="weightDifferenceAllowancePct"
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            defaultValue={settings.weightDifferenceAllowancePct}
+            className={inputClass}
+            required
+          />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            <Text value="Larger changes require a recorded customer call and note." />
+          </span>
+        </Label>
         <div className="flex flex-wrap items-center gap-4">
-          <Button variant="success" type="submit" disabled={pending}>
+          <Button variant="default" type="submit" disabled={pending}>
             {pending ? t("Saving…") : t("Save settings")}
           </Button>
-          {message ? (
-            <Alert
-              variant={isError ? "destructive" : "success"}
-              role={isError ? "alert" : "status"}
-            >
-              {message}
-            </Alert>
-          ) : null}
         </div>
       </form>
     </Card>
