@@ -42,7 +42,7 @@ function InputPasswordWithToggle({
       <FieldLabel htmlFor={inputId} className="text-sm font-medium">
         {label}
       </FieldLabel>
-      <InputGroup className="h-10 bg-background">
+      <InputGroup>
         {startIcon ? (
           <InputGroupAddon align="inline-start" className="[&>svg]:size-5">
             {startIcon}
@@ -55,7 +55,7 @@ function InputPasswordWithToggle({
           type={showPassword ? "text" : "password"}
           disabled={disabled}
         />
-        <InputGroupAddon align="inline-end">
+        <InputGroupAddon align="inline-end" className="p-0">
           <InputGroupButton
             type="button"
             aria-label={showPassword ? hidePasswordLabel : showPasswordLabel}
@@ -63,7 +63,8 @@ function InputPasswordWithToggle({
             aria-controls={inputId}
             onClick={() => setShowPassword((current) => !current)}
             disabled={disabled}
-            size="icon-xs"
+            size="icon-sm"
+            className="size-10"
           >
             {showPassword ? (
               <EyeOffIcon aria-hidden="true" />

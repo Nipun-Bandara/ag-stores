@@ -39,6 +39,7 @@ async function readPayload(response: Response): Promise<ApiPayload> {
 function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
   const t = useText();
   const [pending, setPending] = useState(false);
+  const [missingLocation, setMissingLocation] = useState(false);
   const [location, setLocation] = useState(() =>
     parsePickedLocation(address?.latitude, address?.longitude),
   );
@@ -46,7 +47,7 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!location) {
-      toast.error(t("Choose a location before saving."));
+      setMissingLocation(true);
       return;
     }
     setPending(true);
@@ -90,7 +91,7 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
   return (
     <Card className="gap-0 p-5">
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title">
           {address ? (
             <>
               <Text value="Edit" /> {address.label}
@@ -116,7 +117,18 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
           maxLength={1000}
           required
         />
-        <LocationPicker value={location} onChange={setLocation} />
+        <LocationPicker
+          value={location}
+          onChange={(point) => {
+            setLocation(point);
+            setMissingLocation(false);
+          }}
+        />
+        {missingLocation && (
+          <p role="alert" className="text-sm text-destructive">
+            {t("Choose a location before saving.")}
+          </p>
+        )}
         <Label className="flex items-center gap-2 text-sm font-medium">
           <Checkbox
             name="isDefault"
@@ -127,7 +139,7 @@ function AddressForm({ address, onCancel, onSaved }: AddressFormProps) {
         </Label>
         <div className="flex flex-wrap gap-3">
           <Button
-            variant="success"
+            variant="default"
             type="submit"
             disabled={pending}
             className="h-10"
@@ -248,7 +260,7 @@ export function AddressManager({
         onSaved={saveAddress}
       />
       <section aria-labelledby="saved-addresses-heading">
-        <h2 id="saved-addresses-heading" className="text-lg font-semibold">
+        <h2 id="saved-addresses-heading" className="section-title">
           <Text value={"Saved addresses "} />
         </h2>
         {addresses.length === 0 ? (
@@ -315,10 +327,7 @@ export function AddressManager({
                       label={`${t("Delete")} ${item.label}`}
                       disabled={pendingId === item.id}
                     >
-                      <Trash2
-                        aria-hidden="true"
-                        className="text-white [html.dark_&]:text-black"
-                      />
+                      <Trash2 aria-hidden="true" />
                     </IconActionButton>
                   </ConfirmAction>
                 </div>

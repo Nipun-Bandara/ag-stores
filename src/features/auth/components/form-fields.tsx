@@ -20,9 +20,21 @@ export function FormField({ label, hint, id, ...props }: FieldProps) {
       <Label htmlFor={id} className="block text-sm font-medium">
         <Text value={label} />
       </Label>
-      <Input id={id} className="mt-1.5 h-10 w-full" {...props} />
+      <Input
+        id={id}
+        className="mt-2"
+        {...props}
+        aria-describedby={
+          [props["aria-describedby"], hint && id ? `${id}-hint` : undefined]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+      />
       {hint ? (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p
+          id={id ? `${id}-hint` : undefined}
+          className="mt-1 text-xs text-muted-foreground"
+        >
           <Text value={hint} />
         </p>
       ) : null}
@@ -46,7 +58,7 @@ export function SelectField({
       <Label htmlFor={id} className="block text-sm font-medium">
         <Text value={label} />
       </Label>
-      <NativeSelect id={id} className="mt-1.5 h-10 w-full" {...props}>
+      <NativeSelect id={id} className="mt-2" {...props}>
         {children}
       </NativeSelect>
     </div>
@@ -55,7 +67,7 @@ export function SelectField({
 
 export function FormError({ children }: { children: ReactNode }) {
   return (
-    <Alert variant="destructive" role="alert" className="">
+    <Alert variant="destructive" role="alert">
       {typeof children === "string" ? <Text value={children} /> : children}
     </Alert>
   );

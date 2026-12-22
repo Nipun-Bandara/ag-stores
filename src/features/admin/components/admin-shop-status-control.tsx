@@ -73,15 +73,14 @@ export function AdminShopStatusControl({
       <IconActionButton
         label={pending ? t("Updating…") : `${action} ${shopName}`}
         variant={isActive ? "destructive" : "success"}
-        className="text-white"
         size="icon-sm"
         type="button"
         disabled={pending}
       >
         {isActive ? (
-          <CircleX aria-hidden="true" className="stroke-white" />
+          <CircleX aria-hidden="true" />
         ) : (
-          <CircleCheck aria-hidden="true" className="stroke-white" />
+          <CircleCheck aria-hidden="true" />
         )}
       </IconActionButton>
     </ConfirmAction>

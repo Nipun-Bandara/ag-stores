@@ -93,7 +93,7 @@ export function NotificationCenter({
     <section className="mt-8" aria-labelledby="notification-list-heading">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 id="notification-list-heading" className="text-lg font-semibold">
+          <h2 id="notification-list-heading" className="section-title">
             <Text value={"Recent notifications "} />
           </h2>
           <p
@@ -104,7 +104,7 @@ export function NotificationCenter({
           </p>
         </div>
         <Button
-          variant="success"
+          variant="default"
           type="button"
           disabled={markingAll || unreadCount === 0}
           onClick={markAllRead}

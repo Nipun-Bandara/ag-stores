@@ -12,7 +12,7 @@ import { notFound } from "next/navigation";
 
 import { UserRole } from "@/generated/prisma/client";
 import { CustomerOrderCancellation } from "@/features/account/components/customer-order-cancellation";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import { requireRole } from "@/lib/auth/server";
 import {
   CustomerOrderError,
@@ -20,7 +20,6 @@ import {
 } from "@/services/customer-order.service";
 import { orderIdSchema } from "@/validations/order";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -70,13 +69,10 @@ export default async function CustomerOrderDetailsPage({
             <DateText value={order.createdAt} />
           </p>
         </div>
-        <Badge
-          variant="success"
-          className="max-w-full whitespace-normal"
+        <OrderStatusBadge
+          status={order.status}
           data-testid="customer-order-status"
-        >
-          <Text value={orderStatusLabels[order.status]} />
-        </Badge>
+        />
       </div>
 
       {order.cancelledAt ? (
@@ -102,7 +98,7 @@ export default async function CustomerOrderDetailsPage({
           as="section"
           className="min-w-0 gap-0 p-4 xl:col-start-2 xl:row-start-1"
         >
-          <h2 className="text-lg font-semibold">
+          <h2 className="section-title">
             <Text value="Tracking timeline" />
           </h2>
           <CustomerOrderTimeline events={order.timeline} />
@@ -113,7 +109,7 @@ export default async function CustomerOrderDetailsPage({
         </Card>
         <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1">
           <Card as="section" className="min-w-0 gap-0 p-4">
-            <h2 className="text-lg font-semibold">
+            <h2 className="section-title">
               <Text value={"Ordered items"} />
             </h2>
             <div className="mt-3 divide-y">
@@ -170,7 +166,7 @@ export default async function CustomerOrderDetailsPage({
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card as="section" className="min-w-0 gap-0 p-4">
-              <h2 className="text-lg font-semibold">
+              <h2 className="section-title">
                 <Text value={"Delivery address"} />
               </h2>
               <p className="mt-3 text-sm font-medium">
@@ -192,7 +188,7 @@ export default async function CustomerOrderDetailsPage({
             </Card>
 
             <Card as="section" className="min-w-0 gap-0 p-4">
-              <h2 className="text-lg font-semibold">
+              <h2 className="section-title">
                 <Text value={"Order totals"} />
               </h2>
               <dl className="mt-3 space-y-3 text-sm">

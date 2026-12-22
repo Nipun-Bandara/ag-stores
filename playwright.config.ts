@@ -19,6 +19,23 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     trace: "on-first-retry",
+    // The app defaults to Sinhala; most specs read English labels, so start in
+    // English. Localization specs switch language or use /si routes.
+    storageState: {
+      cookies: [
+        {
+          name: "ag_stores_locale",
+          value: "en",
+          domain: "127.0.0.1",
+          path: "/",
+          expires: -1,
+          httpOnly: true,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
   },
   projects: [
     {

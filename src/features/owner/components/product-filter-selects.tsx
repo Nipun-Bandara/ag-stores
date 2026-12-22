@@ -60,10 +60,7 @@ export function ProductFilterSelects({
             change({ ...selected, categoryId: value ?? "" })
           }
         >
-          <SelectTrigger
-            id="categoryId"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-          >
+          <SelectTrigger id="categoryId" className="mt-2">
             <SelectValue>
               {(value) => {
                 const category = categories.find((item) => item.id === value);
@@ -92,10 +89,7 @@ export function ProductFilterSelects({
             change({ ...selected, inventoryStatus: value ?? "" })
           }
         >
-          <SelectTrigger
-            id="inventoryStatus"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-          >
+          <SelectTrigger id="inventoryStatus" className="mt-2">
             <SelectValue>
               {(value) =>
                 inventoryLabels[String(value)] ?? t("All stock levels")

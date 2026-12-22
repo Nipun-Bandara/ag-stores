@@ -43,7 +43,7 @@ export const Hero = ({
           <div className="flex flex-wrap gap-stack-md mt-stack-md">
             <Button
               onClick={() => router.push(productsHref)}
-              className="font-label-md text-label-md text-white w-full min-w-0 max-w-full whitespace-normal break-words text-center px-4 py-4 h-auto rounded-full soft-bloom sm:w-auto sm:px-8"
+              className="font-label-md text-label-md text-primary-foreground w-full min-w-0 max-w-full whitespace-normal break-words text-center px-4 py-4 h-auto rounded-full soft-bloom sm:w-auto sm:px-8"
             >
               {copy.browseProducts}
             </Button>

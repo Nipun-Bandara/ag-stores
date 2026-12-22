@@ -67,7 +67,7 @@ export function WeightCartControl({
 
   return (
     <div className="max-w-full min-w-0 space-y-1">
-      <div className="flex items-center gap-1 rounded-lg bg-muted/50 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
         <Input
           type="number"
           inputMode="decimal"
@@ -95,7 +95,7 @@ export function WeightCartControl({
               apply();
             }
           }}
-          className="h-9 w-20 tabular-nums"
+          className="min-w-16 flex-1 tabular-nums"
         />
         <Select
           value={unit}
@@ -119,7 +119,7 @@ export function WeightCartControl({
           }}
         >
           <SelectTrigger
-            className="h-9 w-16 shrink-0 data-[size=default]:h-9"
+            className="w-16 shrink-0"
             aria-label={t("Weight unit for {name}", { name: product.name })}
           >
             <SelectValue />
@@ -131,7 +131,7 @@ export function WeightCartControl({
         </Select>
         <IconActionButton
           type="button"
-          variant="success"
+          variant="default"
           label={t(
             quantity ? "Update weight for {name}" : "Add {name} to cart",
             { name: product.name },

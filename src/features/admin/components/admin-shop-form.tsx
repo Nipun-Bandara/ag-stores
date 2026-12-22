@@ -50,7 +50,7 @@ export function AdminShopForm({
   const [location, setLocation] = useState(() =>
     parsePickedLocation(shop?.latitude, shop?.longitude),
   );
-  const inputClass = "mt-1.5 h-10 w-full";
+  const inputClass = "mt-2";
   const ownerOptions = owners.map((owner) => ({
     value: owner.id,
     label: `${owner.name}${owner.email ? ` (${owner.email})` : ""}`,
@@ -137,10 +137,7 @@ export function AdminShopForm({
               required
               disabled={owners.length === 0}
             >
-              <SelectTrigger
-                id={ownerInputId}
-                className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-              >
+              <SelectTrigger id={ownerInputId} className="mt-2">
                 <SelectValue placeholder={t("No active owners")} />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} className="min-w-0">
@@ -251,7 +248,7 @@ export function AdminShopForm({
             <Text value="Open for customer orders" />
           </Label>
           <Button
-            variant="success"
+            variant="default"
             type="submit"
             disabled={pending || owners.length === 0}
             className="h-10"

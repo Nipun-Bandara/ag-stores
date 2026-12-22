@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -27,10 +28,7 @@ export default async function RoleMenuPage() {
 
   return (
     <section className="min-w-0 w-full max-w-xl">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        <Text value="Menu" />
-      </h1>
-      <p className="mt-1 text-sm text-muted-foreground">{user.name}</p>
+      <PageHeader title={<Text value="Menu" />} description={user.name} />
       <RoleMenu
         role={user.role}
         locale={locale}

@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useText } from "@/features/i18n/components/locale-provider";
 import type { CartItem } from "@/features/cart/cart-state";
 import {
   displayWeight,
+  firstOrderQuantity,
   quantityValid,
   weightToKilograms,
 } from "@/lib/quantity";
-import { firstOrderQuantity } from "@/lib/quantity";
 import { Minus, Plus } from "lucide-react";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
@@ -31,6 +31,7 @@ export function CartQuantityInput({
   onChange: (id: string, quantity: number) => boolean;
 }) {
   const t = useText();
+  const errorId = useId();
   const [unit, setUnit] = useState<"kg" | "g">("kg");
   const [draft, setDraft] = useState(String(item.quantity));
   const [invalid, setInvalid] = useState(false);
@@ -59,36 +60,16 @@ export function CartQuantityInput({
   }
   if (item.sellingUnit !== "KG") {
     return (
-      <div
-        className="mt-1 inline-flex items-center gap-1 rounded-lg bg-muted/50 p-1 text-foreground"
-        role="group"
-        aria-label={label}
-      >
-        <IconActionButton
-          type="button"
-          variant="ghost"
-          label={t("Reduce quantity of {name}", { name: item.name })}
-          disabled={item.quantity <= firstOrderQuantity(item)}
-          onClick={() => onChange(item.id, item.quantity - 1)}
-        >
-          <Minus aria-hidden="true" />
-        </IconActionButton>
-        <span
-          className="min-w-6 text-center font-semibold tabular-nums"
-          aria-live="polite"
-        >
-          {item.quantity}
-        </span>
-        <IconActionButton
-          type="button"
-          variant="success"
-          label={t("Increase quantity of {name}", { name: item.name })}
-          disabled={item.quantity + 1 > item.stockQuantity}
-          onClick={() => onChange(item.id, item.quantity + 1)}
-        >
-          <Plus aria-hidden="true" />
-        </IconActionButton>
-      </div>
+      <QuantityStepper
+        label={label}
+        quantity={item.quantity}
+        decreaseLabel={t("Reduce quantity of {name}", { name: item.name })}
+        increaseLabel={t("Increase quantity of {name}", { name: item.name })}
+        decreaseDisabled={item.quantity <= firstOrderQuantity(item)}
+        increaseDisabled={item.quantity + 1 > item.stockQuantity}
+        onDecrease={() => onChange(item.id, item.quantity - 1)}
+        onIncrease={() => onChange(item.id, item.quantity + 1)}
+      />
     );
   }
   return (
@@ -97,6 +78,7 @@ export function CartQuantityInput({
         <Input
           aria-label={label}
           aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
           type="number"
           min={displayWeight(firstOrderQuantity(item), unit)}
           step={unit === "kg" ? "0.001" : "1"}
@@ -114,7 +96,7 @@ export function CartQuantityInput({
               apply();
             }
           }}
-          className="block h-9 w-24"
+          className="block w-24"
         />
         <Select
           value={unit}
@@ -135,7 +117,7 @@ export function CartQuantityInput({
           }}
         >
           <SelectTrigger
-            className="h-9 w-16 data-[size=default]:h-9"
+            className="w-16"
             aria-label={t("Weight unit for {name}", { name: item.name })}
           >
             <SelectValue />
@@ -147,7 +129,7 @@ export function CartQuantityInput({
         </Select>
       </div>
       {invalid ? (
-        <span role="alert" className="block text-destructive">
+        <span id={errorId} role="alert" className="block text-destructive">
           {t(
             unit === "kg"
               ? "Enter at least {minimum} kg, up to {maximum} kg, with at most 3 decimal places."
@@ -160,5 +142,59 @@ export function CartQuantityInput({
         </span>
       ) : null}
     </>
+  );
+}
+
+/** The parent owns minimums, increments and removal rules. */
+export function QuantityStepper({
+  label,
+  quantity,
+  decreaseLabel,
+  increaseLabel,
+  decreaseDisabled = false,
+  increaseDisabled,
+  onDecrease,
+  onIncrease,
+}: {
+  label: string;
+  quantity: number;
+  decreaseLabel: string;
+  increaseLabel: string;
+  decreaseDisabled?: boolean;
+  increaseDisabled: boolean;
+  onDecrease: () => void;
+  onIncrease: () => void;
+}) {
+  return (
+    <div
+      className="inline-flex items-center gap-1 rounded-lg bg-muted text-foreground"
+      role="group"
+      aria-label={label}
+    >
+      <IconActionButton
+        type="button"
+        variant="ghost"
+        label={decreaseLabel}
+        disabled={decreaseDisabled}
+        onClick={onDecrease}
+      >
+        <Minus aria-hidden />
+      </IconActionButton>
+      <span
+        className="min-w-6 text-center text-sm font-semibold tabular-nums"
+        aria-live="polite"
+      >
+        {quantity}
+      </span>
+      <IconActionButton
+        type="button"
+        variant="default"
+        label={increaseLabel}
+        disabled={increaseDisabled}
+        onClick={onIncrease}
+      >
+        <Plus aria-hidden />
+      </IconActionButton>
+    </div>
   );
 }

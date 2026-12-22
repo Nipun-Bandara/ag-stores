@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useText } from "@/features/i18n/components/locale-provider";
@@ -90,7 +91,7 @@ export function ProductFilters({
 
   return (
     <form
-      className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      className="filter-toolbar sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();
@@ -102,10 +103,11 @@ export function ProductFilters({
         <Input
           id="search"
           name="search"
+          type="search"
           value={state.values.search}
           maxLength={180}
           placeholder={t("Name, description, item code or barcode")}
-          className="mt-1.5 h-10 w-full"
+          className="mt-2"
           onChange={(event) => {
             const next = { ...state.values, search: event.currentTarget.value };
             setState((current) => ({ ...current, values: next }));
@@ -125,6 +127,18 @@ export function ProductFilters({
           apply(next);
         }}
       />
+      <Button
+        type="button"
+        variant="outline"
+        disabled={pending || !Object.values(state.values).some(Boolean)}
+        onClick={() => {
+          const values = { search: "", categoryId: "", inventoryStatus: "" };
+          setState((current) => ({ ...current, values }));
+          apply(values);
+        }}
+      >
+        {t("Clear")}
+      </Button>
     </form>
   );
 }

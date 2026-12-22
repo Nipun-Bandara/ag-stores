@@ -16,7 +16,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        "group/card min-w-0 flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-border shadow-panel [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
+        "font-heading text-lg leading-snug font-semibold group-data-[size=sm]/card:text-sm",
         className,
       )}
       {...props}
@@ -105,3 +105,32 @@ export {
   CardDescription,
   CardContent,
 };
+
+export function SummaryCard({
+  label,
+  value,
+  detail,
+  icon,
+  ...props
+}: {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  detail?: React.ReactNode;
+  icon?: React.ReactNode;
+  "data-testid"?: string;
+}) {
+  return (
+    <Card as="article" className="gap-2 p-4" {...props}>
+      <div className="flex items-start justify-between gap-2 text-sm font-medium text-muted-foreground">
+        <p>{label}</p>
+        {icon && <span className="shrink-0 text-primary">{icon}</span>}
+      </div>
+      <p className="mt-auto text-xl font-semibold tabular-nums md:text-2xl">
+        {value}
+      </p>
+      {detail && (
+        <p className="text-xs leading-5 text-muted-foreground">{detail}</p>
+      )}
+    </Card>
+  );
+}

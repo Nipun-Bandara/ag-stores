@@ -18,3 +18,30 @@ export const orderStatusLabels: Record<OrderStatus, string> = {
 export function formatOrderDate(value: string, locale: Locale = "en"): string {
   return formatLocaleDate(locale, value);
 }
+
+export const orderStatusVariants = {
+  PLACED: "info",
+  CONFIRMED: "info",
+  PREPARING: "info",
+  READY_FOR_DELIVERY: "info",
+  ASSIGNED: "info",
+  OUT_FOR_DELIVERY: "info",
+  DELIVERED: "success",
+  CANCELLED: "muted",
+  REJECTED: "destructive",
+  FAILED_DELIVERY: "destructive",
+} as const satisfies Record<
+  OrderStatus,
+  "info" | "success" | "muted" | "destructive"
+>;
+
+const indicatorColors = {
+  success: "bg-success text-success-foreground",
+  destructive: "bg-destructive/10 text-destructive",
+  muted: "bg-muted text-muted-foreground",
+  info: "bg-info/10 text-info",
+};
+
+export function orderIndicatorColor(status: OrderStatus) {
+  return indicatorColors[orderStatusVariants[status]];
+}

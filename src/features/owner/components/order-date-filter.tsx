@@ -11,6 +11,7 @@ export function OrderDateFilter({
   const t = useText();
   return (
     <DatePickerInput
+      showHint={false}
       initialDate={initialDate}
       name="date"
       label={t("Date")}

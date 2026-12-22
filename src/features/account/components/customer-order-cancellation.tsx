@@ -47,20 +47,20 @@ export function CustomerOrderCancellation({ orderId }: { orderId: string }) {
   return (
     <Card
       as="section"
-      className="gap-0 mt-6 bg-red-50 p-5"
+      className="gap-0 mt-6 p-5"
       aria-label={t("Cancel order")}
     >
-      <h2 className="font-semibold text-red-950">
+      <h2 className="section-title">
         <Text value={t("Cancel this order")} />
       </h2>
-      <p className="mt-1 text-sm text-red-800">
+      <p className="mt-1 text-sm text-muted-foreground">
         <Text
           value={
             "Cancellation is available only before the shop confirms the order. "
           }
         />
       </p>
-      <Label className="mt-4 block text-sm font-medium text-red-950">
+      <Label className="mt-4 block text-sm font-medium">
         <Text value={"Cancellation reason (optional) "} />
         <Textarea
           value={reason}
@@ -76,10 +76,10 @@ export function CustomerOrderCancellation({ orderId }: { orderId: string }) {
         onConfirm={cancelOrder}
       >
         <Button
-          variant="destructive"
+          variant="outline"
           type="button"
           disabled={pending}
-          className="mt-4"
+          className="mt-4 self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
           {pending ? t("Cancelling…") : t("Cancel order")}
         </Button>

@@ -4,17 +4,11 @@ import { DateText } from "@/features/i18n/components/date-text";
 import { Text } from "@/features/i18n/components/text";
 import Link from "next/link";
 
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import type { getOwnerOrderDashboard } from "@/services/owner-order.service";
 import { buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 type Dashboard = Awaited<ReturnType<typeof getOwnerOrderDashboard>>;
 
@@ -56,13 +50,10 @@ export function OwnerOrderList({
               </p>
             </div>
             <div className="max-w-1/2 shrink-0 text-right">
-              <Badge
-                variant="secondary"
-                className="max-w-full whitespace-normal"
-              >
-                <Text value={orderStatusLabels[order.status]} />
-              </Badge>
-              <p className="mt-2 font-semibold">LKR {order.total}</p>
+              <OrderStatusBadge status={order.status} />
+              <p className="mt-2 text-base tabular-nums font-semibold">
+                LKR {order.total}
+              </p>
               {order.packingRequired ? (
                 <p className="text-xs text-muted-foreground">
                   <Text
@@ -92,7 +83,7 @@ export function OwnerOrderList({
               <dd className="mt-1 break-words">{order.shopName}</dd>
             </div>
           </dl>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
             <div className="min-w-0 text-xs text-muted-foreground">
               <p>
                 <DateText value={order.createdAt} />
@@ -106,28 +97,19 @@ export function OwnerOrderList({
                 />
               </p>
             </div>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Link
-                    href={`${basePath}/${order.id}`}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "icon",
-                      className: "shrink-0",
-                    })}
-                  >
-                    <ArrowUpRight className="size-4" aria-hidden="true" />
-                    <span className="sr-only">
-                      <Text value="View order" />
-                    </span>
-                  </Link>
-                }
-              />
-              <TooltipContent>
+            <Link
+              href={`${basePath}/${order.id}`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "shrink-0",
+              })}
+            >
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+              <span>
                 <Text value="View order" />
-              </TooltipContent>
-            </Tooltip>
+              </span>
+            </Link>
           </div>
         </Card>
       ))}

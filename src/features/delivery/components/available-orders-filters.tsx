@@ -38,7 +38,7 @@ export function AvailableOrdersFilters({
   return (
     <form
       method="get"
-      className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+      className="filter-toolbar sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
     >
       <div className="min-w-0">
         <Label htmlFor="maxDistanceKm" className="text-sm font-medium">
@@ -54,12 +54,12 @@ export function AvailableOrdersFilters({
           step="0.1"
           defaultValue={resetKey === 0 ? (initialMaxDistanceKm ?? "") : ""}
           placeholder={t("Kilometres")}
-          className="mt-1.5 h-10 w-full"
+          className="mt-2"
         />
       </div>
       <DatePickerInput
         key={resetKey}
-        initialDate={resetKey === 0 ? initialCreatedAfter ?? "" : ""}
+        initialDate={resetKey === 0 ? (initialCreatedAfter ?? "") : ""}
         name="createdAfter"
         id="createdAfter"
         label={t("Created after")}
@@ -80,10 +80,7 @@ export function AvailableOrdersFilters({
             if (value === "createdAt" || value === "distance") setSortBy(value);
           }}
         >
-          <SelectTrigger
-            id="sortBy"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-          >
+          <SelectTrigger id="sortBy" className="mt-2">
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false} className="min-w-0">
@@ -109,10 +106,7 @@ export function AvailableOrdersFilters({
             if (value === "asc" || value === "desc") setDirection(value);
           }}
         >
-          <SelectTrigger
-            id="direction"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-          >
+          <SelectTrigger id="direction" className="mt-2">
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false} className="min-w-0">
@@ -121,7 +115,7 @@ export function AvailableOrdersFilters({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-1">
+      <div className="action-group sm:col-span-2 xl:col-span-1">
         <Button type="submit" className="h-10">
           {t("Apply")}
         </Button>

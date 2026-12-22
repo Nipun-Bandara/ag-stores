@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 
+import { navigationLinkClassName } from "@/components/ui/back-link";
+import { Input } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Empty,
@@ -72,19 +74,19 @@ export default async function StoreHomePage() {
             aria-hidden
             className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
-          <input
+          <Input
             id="home-search"
             name="search"
             type="search"
             maxLength={180}
             placeholder={copy.searchPlaceholder}
-            className="h-11 w-full rounded-full border border-input bg-card pl-10 pr-4 text-base shadow-xs outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="pl-10 pr-4"
           />
         </div>
         <button
           type="submit"
           className={buttonVariants({
-            className: "h-11 shrink-0 rounded-full px-5",
+            className: "shrink-0",
           })}
         >
           {translate(locale, "Search")}
@@ -93,15 +95,13 @@ export default async function StoreHomePage() {
 
       {stocked.length > 0 ? (
         <nav aria-label={copy.shopByCategory} className="-mx-4 mt-5 lg:-mx-6">
-          <h2 className="px-4 text-sm font-semibold text-muted-foreground lg:px-6">
-            {copy.shopByCategory}
-          </h2>
+          <h2 className="px-4 section-title lg:px-6">{copy.shopByCategory}</h2>
           <ul className="relative mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:px-6">
             {stocked.map((category) => (
               <li key={category.id} className="shrink-0">
                 <Link
                   href={href(`/categories/${category.id}`)}
-                  className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground no-underline transition-colors hover:border-primary hover:text-primary dark:hover:text-indigo-300"
+                  className="inline-flex h-control items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground no-underline transition-colors hover:border-primary hover:text-primary"
                 >
                   {localizeBilingual(category.nameEn, category.nameSi, locale)}
                 </Link>
@@ -133,16 +133,14 @@ export default async function StoreHomePage() {
             <section
               key={category.id}
               aria-label={label}
-              className="-mx-4 mt-7 lg:-mx-6"
+              className="-mx-4 mt-6 lg:-mx-6"
               data-testid="home-category-row"
             >
               <div className="flex items-center justify-between gap-3 px-4 lg:px-6">
-                <h2 className="min-w-0 truncate text-lg font-semibold">
-                  {label}
-                </h2>
+                <h2 className="min-w-0 truncate section-title">{label}</h2>
                 <Link
                   href={href(`/categories/${category.id}`)}
-                  className="inline-flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary no-underline dark:text-indigo-300"
+                  className={navigationLinkClassName("shrink-0")}
                   aria-label={`${translate(locale, "See all")}: ${label}`}
                 >
                   {translate(locale, "See all")}

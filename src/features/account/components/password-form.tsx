@@ -84,7 +84,7 @@ export function PasswordForm() {
         required
       />
       <Button
-        variant="success"
+        variant="default"
         type="submit"
         disabled={pending}
         className="h-10"

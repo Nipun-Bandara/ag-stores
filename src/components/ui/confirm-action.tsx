@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactElement } from "react";
-import { toast } from "sonner";
+import { Alert } from "./alert";
+import { Spinner } from "./spinner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,16 +36,18 @@ export function ConfirmAction({
   const t = useText();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const running = useRef(false);
 
   async function confirm() {
     if (running.current) return;
     running.current = true;
     setPending(true);
+    setFailed(false);
     try {
       if ((await onConfirm()) !== false) setOpen(false);
     } catch {
-      toast.error(t("Unable to complete this action. Please try again."));
+      setFailed(true);
     } finally {
       running.current = false;
       setPending(false);
@@ -55,7 +58,10 @@ export function ConfirmAction({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!running.current) setOpen(next);
+        if (!running.current) {
+          setFailed(false);
+          setOpen(next);
+        }
       }}
     >
       <AlertDialogTrigger>{children}</AlertDialogTrigger>
@@ -69,6 +75,11 @@ export function ConfirmAction({
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {failed && (
+          <Alert variant="destructive">
+            {t("Unable to complete this action. Please try again.")}
+          </Alert>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel type="button" disabled={pending}>
             {t("Cancel")}
@@ -82,6 +93,7 @@ export function ConfirmAction({
               void confirm();
             }}
           >
+            {pending && <Spinner aria-hidden />}{" "}
             {pending ? t("Updating…") : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

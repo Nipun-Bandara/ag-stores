@@ -20,7 +20,6 @@ import { describeApiError } from "@/utils/apiError";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardDescription,
   CardContent,
   CardFooter,
@@ -113,7 +112,7 @@ export default function Register({ onSwitchToLogin, returnTo }: RegisterProps) {
                     : "family-name"
             }
             placeholder={placeholder}
-            className="h-10 pl-10"
+            className="pl-10"
             {...formik.getFieldProps(key)}
             aria-invalid={!!(formik.touched[key] && formik.errors[key])}
             aria-describedby={
@@ -126,7 +125,7 @@ export default function Register({ onSwitchToLogin, returnTo }: RegisterProps) {
         {formik.touched[key] && formik.errors[key] ? (
           <p
             id={`register-${key}-error`}
-            className="mt-1 text-xs text-destructive"
+            className="mt-1 text-sm text-destructive"
           >
             {formik.errors[key]}
           </p>
@@ -137,16 +136,20 @@ export default function Register({ onSwitchToLogin, returnTo }: RegisterProps) {
   return (
     <Card className="w-full max-w-md">
       <CardHeader className="space-y-2 text-center lg:text-left">
-        <CardTitle className="font-clash-display text-3xl font-bold lg:text-4xl">
+        <h1 className="page-title">
           <Text value="Create Account" />
-        </CardTitle>
+        </h1>
         <CardDescription>
           <Text value="Create your AG Stores customer account. Staff accounts are created by an administrator." />
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={formik.handleSubmit} className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form
+          aria-busy={formik.isSubmitting}
+          onSubmit={formik.handleSubmit}
+          className="space-y-5"
+        >
+          <div className="form-grid">
             {field("firstName", "First name")}
             {field("lastName", "Last name")}
           </div>
@@ -174,7 +177,7 @@ export default function Register({ onSwitchToLogin, returnTo }: RegisterProps) {
             {formik.touched.password && formik.errors.password ? (
               <p
                 id="register-password-error"
-                className="mt-1 text-xs text-destructive"
+                className="mt-1 text-sm text-destructive"
               >
                 {formik.errors.password}
               </p>
@@ -201,7 +204,7 @@ export default function Register({ onSwitchToLogin, returnTo }: RegisterProps) {
             >
               <SelectTrigger
                 id="register-language"
-                className="h-10 w-full data-[size=default]:h-10"
+
                 onBlur={() => {
                   void formik.setFieldTouched("preferredLanguage", true);
                 }}
@@ -217,7 +220,7 @@ export default function Register({ onSwitchToLogin, returnTo }: RegisterProps) {
           <Button
             type="submit"
             disabled={formik.isSubmitting}
-            className="w-full flex justify-center hover:scale-[1.02] active:scale-[0.98]"
+            className="w-full"
           >
             {formik.isSubmitting ? t("Creating Account...") : t("Register")}
           </Button>

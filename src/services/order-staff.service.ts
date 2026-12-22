@@ -103,7 +103,7 @@ export async function saveOrderStaff(
                 ...data,
                 role: "ORDER_STAFF",
                 passwordHash: passwordHash!,
-                preferredLanguage: "EN",
+                preferredLanguage: "SI",
               },
               select: staffSelect,
             });

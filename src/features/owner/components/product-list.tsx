@@ -97,7 +97,7 @@ function StockForm({
           min="0"
           step={product.sellingUnit === "KG" ? "0.001" : "1"}
           defaultValue={product.lowStockThreshold}
-          className="mt-1 block h-9 w-full"
+          className="mt-2 block"
           required
         />
       </Label>
@@ -114,13 +114,13 @@ function StockForm({
           min="0"
           step={product.sellingUnit === "KG" ? "0.001" : "1"}
           defaultValue={product.stockQuantity}
-          className="mt-1 block h-9 w-full"
+          className="mt-2 block"
           required
         />
       </Label>
-      <div className="order-3 flex items-center gap-2">
+      <div className="action-group order-3">
         <IconActionButton
-          variant="success"
+          variant="default"
           size="icon"
           type="submit"
           label={pending ? t("Updating…") : t("Update stock")}
@@ -164,11 +164,9 @@ function StockForm({
           onConfirm={onToggleAvailability}
         >
           <IconActionButton
-            variant={product.isAvailable ? "destructive" : "success"}
+            variant="outline"
             className={
-              product.isAvailable
-                ? "text-white [html.dark_&]:text-black"
-                : undefined
+              product.isAvailable ? "text-destructive" : "text-success"
             }
             size="icon"
             type="button"
@@ -176,10 +174,7 @@ function StockForm({
             disabled={availabilityPending}
           >
             {product.isAvailable ? (
-              <CircleX
-                aria-hidden="true"
-                className="stroke-white [html.dark_&]:stroke-black"
-              />
+              <CircleX aria-hidden="true" />
             ) : (
               <CircleCheck aria-hidden="true" />
             )}

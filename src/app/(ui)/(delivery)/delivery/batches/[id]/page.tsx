@@ -95,7 +95,7 @@ export default async function DeliveryBatchDetailPage({
         as="section"
         className="mt-4 min-w-0 gap-0 border border-border p-4 ring-0 sm:p-5"
       >
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title">
           <Text value={"Delivery stops"} />
         </h2>
         <DeliveryStopsTimeline batch={batch} />

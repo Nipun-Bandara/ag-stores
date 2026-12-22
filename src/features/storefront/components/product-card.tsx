@@ -28,60 +28,55 @@ export function ProductCard({
   return (
     <Card
       as="article"
-      className="h-full min-w-0 flex-row items-stretch justify-between gap-4 rounded-none border-b border-border bg-transparent px-0 py-5 shadow-none ring-0"
+      className="h-full gap-4 p-4 transition-colors hover:ring-primary/40"
       data-testid="product-card"
     >
-      {/* Fixed slots (two-line name, one-line category, two-line price,
-          badge at the bottom) keep every card the same height. */}
-      <div className="flex min-w-0 flex-1 flex-col py-1">
-        <h3 className="line-clamp-2 min-h-[2lh] break-words text-base font-semibold leading-snug">
-          <Link
-            href={href}
-            className="text-foreground no-underline hover:text-primary"
-            title={copy.viewProduct}
-          >
-            {name}
-          </Link>
-        </h3>
-        <p className="mt-1 truncate text-xs leading-relaxed text-muted-foreground">
-          {localizeBilingual(
-            product.categoryNameEn,
-            product.categoryNameSi,
-            locale,
-          )}
-        </p>
-        <div className="mb-2 mt-3 min-h-10">
-          <CompactProductPrice product={cartProduct} locale={locale} />
-        </div>
-        <Badge
-          variant={product.isOutOfStock ? "destructive" : "success"}
-          className="mt-auto self-start"
-        >
-          {product.isOutOfStock ? copy.outOfStock : copy.inStock}
-        </Badge>
-      </div>
-      <div className="relative mb-3 w-28 shrink-0 self-start">
+      <div className="flex items-start gap-4">
         <Link
           href={href}
           aria-label={`${copy.viewProduct}: ${name}`}
-          className="block overflow-hidden rounded-xl"
+          className="shrink-0 rounded-lg"
         >
           <ImageWithFallback
             src={product.imageUrl}
             alt={name}
             fallback={copy.noImage}
-            sizes="112px"
-            className="size-28 rounded-xl text-xs"
+            sizes="96px"
+            className="size-20 rounded-lg sm:size-24"
           />
         </Link>
-        <div className="absolute -bottom-3 right-0 max-w-full rounded-lg bg-background shadow-sm">
-          <AddToCartButton
-            compact
-            locale={locale}
-            localizedRoute={localizedRoute}
-            product={cartProduct}
-          />
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold leading-snug">
+            <Link
+              href={href}
+              className="hover:text-primary"
+              title={copy.viewProduct}
+            >
+              {name}
+            </Link>
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {localizeBilingual(
+              product.categoryNameEn,
+              product.categoryNameSi,
+              locale,
+            )}
+          </p>
+          <div className="mt-2">
+            <CompactProductPrice product={cartProduct} locale={locale} />
+          </div>
         </div>
+      </div>
+      <div className="action-group mt-auto justify-between border-t pt-3">
+        <Badge variant={product.isOutOfStock ? "destructive" : "success"}>
+          {product.isOutOfStock ? copy.outOfStock : copy.inStock}
+        </Badge>
+        <AddToCartButton
+          compact
+          locale={locale}
+          localizedRoute={localizedRoute}
+          product={cartProduct}
+        />
       </div>
     </Card>
   );

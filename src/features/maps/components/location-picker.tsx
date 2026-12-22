@@ -529,7 +529,7 @@ export function LocationPicker({
             </Button>
             <Button
               type="button"
-              variant="success"
+              variant="default"
               disabled={!draft || locating}
               onClick={() => {
                 if (!draft) return;

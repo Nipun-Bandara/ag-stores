@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { BilingualText } from "@/features/i18n/components/bilingual-text";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
@@ -8,7 +9,7 @@ import Link from "next/link";
 import { UserRole } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth/server";
 import { getOwnerDashboard } from "@/services/owner-dashboard.service";
-import { Card } from "@/components/ui/card";
+import { Card, SummaryCard } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -58,29 +59,22 @@ export default async function OwnerDashboardPage() {
 
   return (
     <section className="min-w-0 w-full">
-      <p className="text-sm font-medium text-muted-foreground">{user.name}</p>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            <Text value={"Shop owner dashboard "} />
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            <Text
-              value={"Track order activity and manage your shop catalog. "}
-            />
-          </p>
-        </div>
-        <Link
-          href="/owner/orders"
-          aria-label={t("Open order workflow")}
-          className={buttonVariants({ variant: "default", className: "" })}
-        >
-          <Text value={"Manage orders "} />
-        </Link>
-      </div>
-
+      <PageHeader
+        eyebrow={user.name}
+        title={t("Shop owner dashboard")}
+        description={t("Track order activity and manage your shop catalog.")}
+        actions={
+          <Link
+            href="/owner/orders"
+            aria-label={t("Open order workflow")}
+            className={buttonVariants()}
+          >
+            {t("Manage orders")}
+          </Link>
+        }
+      />
       <section className="mt-8" aria-labelledby="shop-summary-heading">
-        <h2 id="shop-summary-heading" className="text-lg font-semibold">
+        <h2 id="shop-summary-heading" className="section-title">
           <Text value={"Shop overview "} />
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -90,18 +84,14 @@ export default async function OwnerDashboardPage() {
             }
           />
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {metrics.map((metric) => (
-            <Card
+            <SummaryCard
               key={metric.key}
-              className="gap-0 p-4"
+              label={<Text value={metric.label} />}
+              value={metric.value}
               data-testid={`owner-dashboard-metric-${metric.key}`}
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                <Text value={metric.label} />
-              </p>
-              <p className="mt-2 text-2xl font-semibold">{metric.value}</p>
-            </Card>
+            />
           ))}
         </div>
       </section>
@@ -109,7 +99,7 @@ export default async function OwnerDashboardPage() {
       <section className="mt-8" aria-labelledby="low-stock-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="low-stock-heading" className="text-lg font-semibold">
+            <h2 id="low-stock-heading" className="section-title">
               <Text value={"Low-stock products "} />
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">

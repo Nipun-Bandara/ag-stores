@@ -4,7 +4,8 @@ import { stepQuantity, firstOrderQuantity } from "@/lib/quantity";
 import Link from "next/link";
 import { WeightCartDialog } from "./weight-cart-dialog";
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { QuantityStepper } from "./cart-quantity-input";
+import { Plus } from "lucide-react";
 
 import { useCart } from "@/features/cart/cart-store";
 import type { CartProduct } from "@/features/cart/cart-state";
@@ -83,7 +84,7 @@ export function AddToCartButton({
       return (
         <IconActionButton
           type="button"
-          variant="outline"
+          variant="default"
           label={translate(locale, "Add {name} to cart", {
             name: product.name,
           })}
@@ -94,65 +95,37 @@ export function AddToCartButton({
         </IconActionButton>
       );
     return (
-      <div className="flex shrink-0 items-center gap-0 rounded-lg border border-border bg-background p-0.5">
-        <IconActionButton
-          size="icon-sm"
-          type="button"
-          variant="ghost"
-          label={translate(locale, "Reduce quantity of {name}", {
-            name: product.name,
-          })}
-          disabled={quantity === 0}
-          onClick={() => {
-            if (quantity <= firstOrderQuantity(product)) remove(product.id);
-            else
-              updateQuantity(
-                product.id,
-                stepQuantity(quantity, product.orderingIncrement ?? 1, -1),
-              );
-          }}
-        >
-          <Minus aria-hidden="true" />
-        </IconActionButton>
-        <span
-          className="min-w-6 text-center text-sm font-semibold tabular-nums"
-          aria-live="polite"
-        >
-          {quantity}
-        </span>
-        <IconActionButton
-          size="icon-sm"
-          type="button"
-          variant="success"
-          label={
-            locale === "en"
-              ? `Add ${product.name} to cart`
-              : `${copy.addToCart}: ${product.name}`
-          }
-          disabled={
-            outOfStock ||
-            stepQuantity(
-              quantity,
-              quantity === 0
-                ? firstOrderQuantity(product)
-                : (product.orderingIncrement ?? 1),
-            ) > product.stockQuantity
-          }
-          onClick={handleAdd}
-        >
-          <Plus aria-hidden="true" />
-        </IconActionButton>
-        <span className="sr-only" aria-live="polite">
-          {message}
-        </span>
-      </div>
+      <QuantityStepper
+        label={translate(locale, "Quantity for {name}", { name: product.name })}
+        quantity={quantity}
+        decreaseLabel={translate(locale, "Reduce quantity of {name}", {
+          name: product.name,
+        })}
+        increaseLabel={translate(locale, "Add {name} to cart", {
+          name: product.name,
+        })}
+        onDecrease={() => {
+          if (quantity <= firstOrderQuantity(product)) remove(product.id);
+          else
+            updateQuantity(
+              product.id,
+              stepQuantity(quantity, product.orderingIncrement ?? 1, -1),
+            );
+        }}
+        increaseDisabled={
+          outOfStock ||
+          stepQuantity(quantity, product.orderingIncrement ?? 1) >
+            product.stockQuantity
+        }
+        onIncrease={handleAdd}
+      />
     );
   }
 
   return (
     <div className="text-right">
       <Button
-        variant="success"
+        variant="default"
         type="button"
         onClick={handleAdd}
         disabled={outOfStock}

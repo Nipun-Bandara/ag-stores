@@ -71,13 +71,13 @@ export function ShopSettingsForm({ initial }: { initial: ShopSettingsView }) {
     setPending(false);
   }
 
-  const inputClass = "mt-1.5 h-10 w-full";
+  const inputClass = "mt-2";
 
   return (
     <Card className="gap-0 p-5 sm:p-6">
       <form onSubmit={submit} className="space-y-5">
         {!settings.isActive ? (
-          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
             <Text
               value={
                 "This shop is administratively inactive. Customers cannot browse or order from it until an administrator reactivates it. "
@@ -190,7 +190,7 @@ export function ShopSettingsForm({ initial }: { initial: ShopSettingsView }) {
           </span>
         </Label>
         <div className="flex flex-wrap items-center gap-4">
-          <Button variant="success" type="submit" disabled={pending}>
+          <Button variant="default" type="submit" disabled={pending}>
             {pending ? t("Saving…") : t("Save settings")}
           </Button>
         </div>

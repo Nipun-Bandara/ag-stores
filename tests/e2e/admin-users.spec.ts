@@ -35,8 +35,8 @@ test.describe.serial("admin user management", () => {
   test.beforeAll(async () => {
     const user = await prisma.user.create({
       data: {
-        firstName: "Test",
-        lastName: "Fixture",
+        firstName: "Admin UI Customer",
+        lastName: suffix.slice(0, 8),
         name,
         email,
         phone: `+9479${suffix.replace(/\D/g, "").padEnd(7, "5").slice(0, 7)}`,
@@ -109,7 +109,7 @@ test.describe.serial("admin user management", () => {
   });
 
   test("customer cannot access admin user management", async ({ page }) => {
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
     await page.goto("/admin/users");
     await expect(page).toHaveURL(/\/forbidden$/);
   });

@@ -132,7 +132,9 @@ test("signed-in customer language preference is remembered", async ({
     .click();
   await page.getByRole("menuitem", { name: "ඉවත් වන්න" }).click();
   await page.context().clearCookies({ name: "ag_stores_locale" });
-  await page.goto("/auth");
+  // Visitors default to Sinhala; sign in from the English page so the saved
+  // Sinhala preference is what switches the language back.
+  await page.goto("/en/auth");
   await page
     .locator("#login-identifier")
     .fill(await mobileForTestAccount(email));

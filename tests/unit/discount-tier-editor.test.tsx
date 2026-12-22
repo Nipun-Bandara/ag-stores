@@ -47,15 +47,27 @@ it("shows regular, our price and savings with qualified offers in Sinhala", () =
     <LocaleProvider locale="si">
       <ProductPrice
         regularPrice="100.00"
-        quantity={1}
+        quantity={3}
         discountTiers={[{ minimumQuantity: 3, discountAmount: "7.00" }]}
         locale="si"
       />
     </LocaleProvider>,
   );
   expect(screen.getByText(/සාමාන්‍ය මිල.*100.00/)).toBeInTheDocument();
-  expect(screen.getByText(/අපගේ මිල.*100.00/)).toBeInTheDocument();
-  expect(screen.getByText(/ඉතිරිය.*0.00/)).toBeInTheDocument();
+  expect(screen.getByText(/අපගේ මිල.*93.00/)).toBeInTheDocument();
+  expect(screen.getByText(/ඉතිරිය.*7.00/)).toBeInTheDocument();
+});
+it("keeps the next tier visible without repeating a price or showing zero savings", () => {
+  render(
+    <ProductPrice
+      regularPrice="100.00"
+      quantity={1}
+      discountTiers={[{ minimumQuantity: 3, discountAmount: "7.00" }]}
+    />,
+  );
+  expect(screen.getByText(/Our price.*100.00/)).toBeVisible();
+  expect(screen.queryByText(/Regular price|Savings:/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Buy 3.*7.00/)).toBeVisible();
 });
 it("validates discount changes against the current regular price", () => {
   render(

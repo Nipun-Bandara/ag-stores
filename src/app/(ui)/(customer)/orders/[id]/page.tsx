@@ -3,7 +3,7 @@ import { PriceSummary } from "@/features/pricing/price-display";
 import { getServerText } from "@/lib/i18n/server";
 import { Text } from "@/features/i18n/components/text";
 import { BilingualText } from "@/features/i18n/components/bilingual-text";
-import { Badge } from "@/components/ui/badge";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import type { Metadata } from "next";
 
 import Link from "next/link";
@@ -40,21 +40,24 @@ export default async function OrderConfirmationPage({
   return (
     <section className="min-w-0 w-full">
       <Card as="section" className="gap-0 p-4 sm:p-6">
-        <Badge variant="success" className="self-start">
-          <Text value={"Order confirmed "} />
-        </Badge>
-        <h1 className="mt-5 text-4xl font-black tracking-tight text-foreground">
+        <div className="action-group">
+          <span className="font-medium text-success">
+            <Text value={"Order confirmed "} />
+          </span>
+          <OrderStatusBadge status={order.status} />
+        </div>
+        <h1 className="mt-5 page-title">
           <Text value={"Thank you for your order "} />
         </h1>
         <p className="mt-3 text-muted-foreground">
           <Text value={"Pay with cash when your delivery arrives. "} />
         </p>
-        <dl className="mt-8 grid gap-4 rounded-2xl bg-muted/50 p-5 text-sm sm:grid-cols-2">
+        <dl className="mt-6 grid gap-4 border-y py-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">
               <Text value={"Order number"} />
             </dt>
-            <dd className="mt-1 break-all font-bold text-foreground">
+            <dd className="mt-1 break-all font-medium text-foreground">
               {order.id}
             </dd>
           </div>
@@ -62,13 +65,15 @@ export default async function OrderConfirmationPage({
             <dt className="text-muted-foreground">
               <Text value={"Shop"} />
             </dt>
-            <dd className="mt-1 font-bold text-foreground">{order.shopName}</dd>
+            <dd className="mt-1 font-medium text-foreground">
+              {order.shopName}
+            </dd>
           </div>
           <div>
             <dt className="text-muted-foreground">
               <Text value={"Delivery address"} />
             </dt>
-            <dd className="mt-1 font-bold text-foreground">
+            <dd className="mt-1 font-medium text-foreground">
               {order.deliveryAddress.label} · {order.deliveryAddress.address}
             </dd>
           </div>
@@ -76,7 +81,7 @@ export default async function OrderConfirmationPage({
             <dt className="text-muted-foreground">
               <Text value={"Payment"} />
             </dt>
-            <dd className="mt-1 font-bold text-foreground">
+            <dd className="mt-1 font-medium text-foreground">
               <Text value={"Cash on Delivery"} />
             </dd>
           </div>
@@ -85,7 +90,7 @@ export default async function OrderConfirmationPage({
         <section className="mt-8" aria-labelledby="confirmed-items-heading">
           <h2
             id="confirmed-items-heading"
-            className="text-xl font-black text-foreground"
+            className="section-title text-foreground"
           >
             <Text value={"Products "} />
           </h2>
@@ -93,10 +98,10 @@ export default async function OrderConfirmationPage({
             {order.items.map((item) => (
               <div
                 key={item.productId}
-                className="flex justify-between gap-4 py-4 text-sm"
+                className="flex flex-wrap justify-between gap-4 py-4 text-sm"
               >
                 <div>
-                  <span className="block font-bold text-foreground">
+                  <span className="block font-medium text-foreground">
                     <BilingualText english={item.name} sinhala={item.nameSi} />
                   </span>
                   <span className="text-muted-foreground">
@@ -128,7 +133,7 @@ export default async function OrderConfirmationPage({
                     locale={priceLocale}
                   />
                 </div>
-                <span className="font-bold">LKR {item.lineTotal}</span>
+                <span className="font-medium">LKR {item.lineTotal}</span>
               </div>
             ))}
           </div>
@@ -137,13 +142,13 @@ export default async function OrderConfirmationPage({
         <dl className="mt-6 space-y-3 border-t pt-6 text-sm">
           {order.packingRequired ? (
             <>
-              <div className="flex justify-between">
+              <div className="flex flex-wrap gap-2 justify-between">
                 <dt>
                   <Text value="Estimated subtotal" />
                 </dt>
                 <dd>LKR {order.estimatedSubtotal ?? order.subtotal}</dd>
               </div>
-              <div className="flex justify-between">
+              <div className="flex flex-wrap gap-2 justify-between">
                 <dt>
                   <Text value="Estimated total" />
                 </dt>
@@ -160,19 +165,19 @@ export default async function OrderConfirmationPage({
               </p>
             </>
           ) : null}
-          <div className="flex justify-between">
+          <div className="flex flex-wrap gap-2 justify-between">
             <dt>
               <Text value={"Subtotal"} />
             </dt>
             <dd>LKR {order.subtotal}</dd>
           </div>
-          <div className="flex justify-between">
+          <div className="flex flex-wrap gap-2 justify-between">
             <dt>
               <Text value={"Delivery fee"} />
             </dt>
             <dd>LKR {order.deliveryFee}</dd>
           </div>
-          <div className="flex justify-between text-lg font-black text-foreground">
+          <div className="flex flex-wrap gap-2 justify-between text-lg font-semibold text-foreground">
             <dt>
               <Text value={"Total"} />
             </dt>
@@ -180,34 +185,34 @@ export default async function OrderConfirmationPage({
           </div>
         </dl>
         {order.deliveryInstructions ? (
-          <Card className="gap-0 mt-6 p-4">
-            <p className="font-bold text-foreground">
+          <div className="mt-6 border-t pt-4">
+            <p className="font-medium text-foreground">
               <Text value={"Delivery instructions"} />
             </p>
 
             <p className="mt-1 text-muted-foreground">
               {order.deliveryInstructions}
             </p>
-          </Card>
+          </div>
         ) : null}
-        <Link
-          href={`/account/orders/${order.id}`}
-          className={buttonVariants({
-            variant: "default",
-            className: "mt-8 inline-flex",
-          })}
-        >
-          <Text value={"Track this order "} />
-        </Link>
-        <Link
-          href="/products"
-          className={buttonVariants({
-            variant: "outline",
-            className: "mt-8 ml-3 inline-flex",
-          })}
-        >
-          <Text value={"Continue shopping "} />
-        </Link>
+        <div className="action-group mt-6">
+          <Link
+            href={`/account/orders/${order.id}`}
+            className={buttonVariants({
+              variant: "default",
+            })}
+          >
+            <Text value={"Track this order "} />
+          </Link>
+          <Link
+            href="/products"
+            className={buttonVariants({
+              variant: "outline",
+            })}
+          >
+            <Text value={"Continue shopping "} />
+          </Link>
+        </div>
       </Card>
     </section>
   );

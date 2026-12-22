@@ -53,6 +53,7 @@ function AppLogo() {
       <SidebarMenuItem>
         <SidebarMenuButton
           size="lg"
+          tabIndex={-1}
           className="hover:bg-transparent pointer-events-none data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
         >
           <Avatar className="size-8 rounded-lg">

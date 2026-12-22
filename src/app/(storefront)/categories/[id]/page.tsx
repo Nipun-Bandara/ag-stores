@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { parseLoadedPages, parseProductPage } from "@/lib/product-pagination";
 import { ProductPagination } from "@/features/products/components/product-pagination";
 import { getServerText } from "@/lib/i18n/server";
@@ -65,12 +66,12 @@ export default async function CategoryPage({
 
   return (
     <section className="min-w-0 w-full">
-      <h1 className="break-words text-3xl font-semibold tracking-tight text-foreground">
-        {categoryName}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        <Text value="Highest discounts first, based on the minimum order quantity." />
-      </p>
+      <PageHeader
+        title={categoryName}
+        description={
+          <Text value="Highest discounts first, based on the minimum order quantity." />
+        }
+      />
       {/* Phones scroll through pages instead of using numbered pagination. */}
       <div className="max-md:hidden">
         <ProductPagination {...products} />
@@ -95,7 +96,7 @@ export default async function CategoryPage({
         locale={locale}
         localizedRoute={localizedRoute}
       />
-      {products.total > 0 ? (
+      {products.pageCount > 1 ? (
         <div className="max-md:hidden">
           <ProductPagination {...products} compact />
         </div>

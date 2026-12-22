@@ -103,7 +103,7 @@ export function OrderReturns({
   if (order.status !== "DELIVERED" && !returns.length) return null;
   return (
     <Card id="returns" className="mt-6 min-w-0 gap-0 p-4 sm:p-5">
-      <h2 className="text-lg font-semibold">{t("Returns and refunds")}</h2>
+      <h2 className="section-title">{t("Returns and refunds")}</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {t(
           "Record returned items here. Only the owner can approve restocking. Refunds cover returned items, excluding delivery fees.",
@@ -347,10 +347,7 @@ function RecordReturnForm({
             void formik.setFieldValue("orderItemId", value ?? "");
           }}
         >
-          <SelectTrigger
-            id="return-item"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-          >
+          <SelectTrigger id="return-item" className="mt-2">
             <SelectValue>
               {(value) => {
                 const item = order.items.find((item) => item.id === value);
@@ -458,10 +455,7 @@ function ReviewReturnForm({
           value={formik.values.action}
           onValueChange={(value) => void formik.setFieldValue("action", value)}
         >
-          <SelectTrigger
-            id="return-decision"
-            className="mt-1.5 h-10 w-full data-[size=default]:h-10"
-          >
+          <SelectTrigger id="return-decision" className="mt-2">
             <SelectValue>
               {(value) => t(value === "approve" ? "Approve" : "Reject")}
             </SelectValue>

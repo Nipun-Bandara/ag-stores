@@ -37,7 +37,8 @@ export function PriceSummary({
           : "space-y-1",
       )}
     >
-      {pricing.regularPrice !== null ? (
+      {pricing.regularPrice !== null &&
+      pricing.regularPrice !== pricing.unitPrice ? (
         <p
           className={cn(
             "text-muted-foreground",
@@ -49,16 +50,17 @@ export function PriceSummary({
       ) : null}
       <p
         className={cn(
-          "font-semibold",
+          "font-semibold text-primary",
           layout === "grid" && "rounded-lg bg-muted/40 p-3",
         )}
       >
         {t("Our price")}: LKR {pricing.unitPrice} / {unit}
       </p>
-      {pricing.appliedDiscount !== null ? (
+      {pricing.appliedDiscount !== null &&
+      pricing.appliedDiscount !== "0.00" ? (
         <p
           className={cn(
-            "text-emerald-700 dark:text-emerald-400",
+            "text-success",
             layout === "grid" && "rounded-lg bg-muted/40 p-3",
           )}
         >
@@ -71,7 +73,7 @@ export function PriceSummary({
             <p className="rounded-lg bg-muted/40 p-3">
               {t("Line total")}: LKR {pricing.lineTotal}
             </p>
-            {pricing.savings !== null ? (
+            {pricing.savings !== null && pricing.savings !== "0.00" ? (
               <p className="rounded-lg bg-muted/40 p-3">
                 {t("Line savings")}: LKR {pricing.savings}
               </p>
@@ -82,7 +84,7 @@ export function PriceSummary({
             <p>
               {t("Line total")}: LKR {pricing.lineTotal}
             </p>
-            {pricing.savings !== null ? (
+            {pricing.savings !== null && pricing.savings !== "0.00" ? (
               <p>
                 {t("Line savings")}: LKR {pricing.savings}
               </p>
@@ -98,7 +100,7 @@ export function PriceSummary({
           }
         >
           {t("Line total")}: LKR {pricing.lineTotal}
-          {pricing.savings !== null ? (
+          {pricing.savings !== null && pricing.savings !== "0.00" ? (
             <>
               {" "}
               · {t("Line savings")}: LKR {pricing.savings}

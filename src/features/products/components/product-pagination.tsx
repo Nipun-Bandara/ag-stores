@@ -86,8 +86,8 @@ export function ProductPagination({
       aria-busy={pending}
     >
       {!compact ? (
-        <div className="flex items-center gap-3">
-          <Label htmlFor="product-page-size" className="whitespace-nowrap">
+        <div className="flex flex-wrap items-center gap-3">
+          <Label htmlFor="product-page-size" className="min-w-0">
             {t("Products per page")}
           </Label>
           <Select
@@ -127,56 +127,65 @@ export function ProductPagination({
               ? t("Showing {start}–{end} of {total}", { start, end, total })
               : t("No products match your selection.")}
         </p>
-        <span className="text-xs text-muted-foreground">
-          {t("Page {page} of {pages}", { page, pages: pageCount })}
-        </span>
-        <Pagination
-          className="mx-0 w-auto"
-          aria-label={t(
-            compact ? "Product pagination, bottom" : "Product pagination",
-          )}
-        >
-          <PaginationContent>
-            <PaginationItem>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <PaginationPrevious
-                      iconsOnly
-                      href={hasPrevious && !pending ? previousHref : undefined}
-                      aria-label={t("Previous page")}
-                      aria-disabled={!hasPrevious || pending}
-                      tabIndex={!hasPrevious || pending ? -1 : undefined}
-                      className={disabledClass}
-                      onClick={(event) =>
-                        onPageClick(event, previousHref, hasPrevious)
+        {(pageCount > 1 || total === 0) && (
+          <>
+            {" "}
+            <span className="text-xs text-muted-foreground">
+              {t("Page {page} of {pages}", { page, pages: pageCount })}
+            </span>
+            <Pagination
+              className="mx-0 w-auto"
+              aria-label={t(
+                compact ? "Product pagination, bottom" : "Product pagination",
+              )}
+            >
+              <PaginationContent>
+                <PaginationItem>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <PaginationPrevious
+                          iconsOnly
+                          href={
+                            hasPrevious && !pending ? previousHref : undefined
+                          }
+                          aria-label={t("Previous page")}
+                          aria-disabled={!hasPrevious || pending}
+                          tabIndex={!hasPrevious || pending ? -1 : undefined}
+                          className={disabledClass}
+                          onClick={(event) =>
+                            onPageClick(event, previousHref, hasPrevious)
+                          }
+                        />
                       }
                     />
-                  }
-                />
-                <TooltipContent>{t("Previous page")}</TooltipContent>
-              </Tooltip>
-            </PaginationItem>
-            <PaginationItem>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <PaginationNext
-                      iconsOnly
-                      href={hasNext && !pending ? nextHref : undefined}
-                      aria-label={t("Next page")}
-                      aria-disabled={!hasNext || pending}
-                      tabIndex={!hasNext || pending ? -1 : undefined}
-                      className={disabledClass}
-                      onClick={(event) => onPageClick(event, nextHref, hasNext)}
+                    <TooltipContent>{t("Previous page")}</TooltipContent>
+                  </Tooltip>
+                </PaginationItem>
+                <PaginationItem>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <PaginationNext
+                          iconsOnly
+                          href={hasNext && !pending ? nextHref : undefined}
+                          aria-label={t("Next page")}
+                          aria-disabled={!hasNext || pending}
+                          tabIndex={!hasNext || pending ? -1 : undefined}
+                          className={disabledClass}
+                          onClick={(event) =>
+                            onPageClick(event, nextHref, hasNext)
+                          }
+                        />
+                      }
                     />
-                  }
-                />
-                <TooltipContent>{t("Next page")}</TooltipContent>
-              </Tooltip>
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
+                    <TooltipContent>{t("Next page")}</TooltipContent>
+                  </Tooltip>
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </>
+        )}
       </div>
     </div>
   );

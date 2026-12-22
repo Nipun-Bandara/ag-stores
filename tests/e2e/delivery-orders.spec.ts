@@ -336,6 +336,11 @@ test.describe.serial("available delivery orders", () => {
     await expect(page.getByText(farOrderId)).toHaveCount(0);
 
     await page.getByRole("link", { name: "Clear" }).click();
+    await expect(page).toHaveURL(/\/delivery\/orders$/);
+    await expect(page.getByText(farOrderId, { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Maximum approximate distance")).toHaveValue(
+      "",
+    );
     await page.getByRole("combobox", { name: "Sort by" }).click();
     await page.getByRole("option", { name: "Creation time" }).click();
     await page.getByRole("combobox", { name: "Direction" }).click();
@@ -351,10 +356,14 @@ test.describe.serial("available delivery orders", () => {
   }) => {
     await signIn(page, "delivery@agstores.local", "/delivery");
     await page.goto("/delivery/orders");
+    await page.setViewportSize({ width: 320, height: 600 });
     await page.getByLabel(`Select order ${nearOrderId}`).check();
     await page.getByLabel(`Select order ${farOrderId}`).check();
     await expect(page.getByText("2 orders selected")).toBeVisible();
-    await page.getByRole("button", { name: "Create delivery batch" }).click();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const create = page.getByRole("button", { name: "Create delivery batch" });
+    await expect(create).toBeInViewport({ ratio: 1 });
+    await create.click();
 
     await expect(page.getByText(nearOrderId)).toHaveCount(0);
     await expect(page.getByText(farOrderId)).toHaveCount(0);
@@ -374,7 +383,7 @@ test.describe.serial("available delivery orders", () => {
   test("customer cannot access the delivery orders page or API", async ({
     page,
   }) => {
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
     const apiStatus = await page.evaluate(async () =>
       fetch("/api/delivery/orders").then((response) => response.status),
     );

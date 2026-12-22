@@ -49,7 +49,7 @@ export function DeliveryMap({
       className="min-w-0 gap-0 border border-border p-4 ring-0 sm:p-5"
       aria-labelledby="delivery-map-title"
     >
-      <h2 id="delivery-map-title" className="text-lg font-semibold">
+      <h2 id="delivery-map-title" className="section-title">
         <Text value={"Delivery map "} />
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -131,7 +131,7 @@ export function DeliveryMap({
       </Timeline>
 
       {data.omittedLocations.length > 0 ? (
-        <p role="note" className="mt-4 text-sm text-amber-800">
+        <p role="note" className="mt-4 text-sm text-warning">
           <Text
             value={"Not shown because coordinates are missing or invalid:"}
           />{" "}

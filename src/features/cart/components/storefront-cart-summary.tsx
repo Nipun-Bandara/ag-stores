@@ -26,11 +26,15 @@ export function StorefrontCartSummary({
   return (
     <Card
       as="aside"
+      data-slot="cart-bar"
       aria-label={t("Cart summary")}
-      className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 flex-row items-center justify-between gap-3 rounded-xl border border-border p-3 shadow-lg ring-0 md:sticky md:inset-x-auto md:bottom-auto md:top-3 md:z-20 md:mt-5 md:w-full md:shadow-sm"
+      className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 flex-row items-center justify-between gap-3 rounded-xl border border-border p-3 shadow-sm ring-0 md:sticky md:inset-x-auto md:bottom-auto md:top-3 md:z-20 md:mt-5 md:w-full md:shadow-sm"
     >
       <div className="flex min-w-0 items-center gap-3">
-        <ShoppingCart aria-hidden="true" className="size-5 shrink-0" />
+        <ShoppingCart
+          aria-hidden="true"
+          className="hidden sm:block size-5 shrink-0"
+        />
         <div>
           <p
             role="status"
@@ -53,9 +57,9 @@ export function StorefrontCartSummary({
       <Link
         href={routePath("/cart", locale, localizedRoute)}
         className={buttonVariants({
-          variant: "success",
+          variant: "default",
           className:
-            "h-auto min-h-10 max-w-[45%] shrink-0 whitespace-normal break-words px-3 py-2 text-center no-underline",
+            "h-auto min-h-control max-w-[45%] shrink-0 whitespace-normal break-words px-3 py-2 text-center no-underline",
         })}
       >
         {t("View cart")}

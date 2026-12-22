@@ -29,10 +29,12 @@ export function CompactProductPrice({
   const unit = translate(locale, product.sellingUnit === "KG" ? "kg" : "unit");
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums">
-      <span className="font-semibold text-foreground">
+      <span className="text-base font-semibold text-primary">
         <span className="sr-only">{translate(locale, "Our price")}: </span>
         LKR {pricing.unitPrice}{" "}
-        <span className="font-normal text-muted-foreground">/ {unit}</span>
+        <span className="text-xs font-normal text-muted-foreground">
+          / {unit}
+        </span>
       </span>
       {pricing.unitPrice !== product.price ? (
         <del className="text-xs text-muted-foreground">

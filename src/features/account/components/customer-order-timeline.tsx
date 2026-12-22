@@ -1,3 +1,4 @@
+import { orderIndicatorColor } from "@/features/orders/order-presentation";
 import { Check, CircleX } from "lucide-react";
 
 import {
@@ -12,7 +13,7 @@ import {
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { DateText } from "@/features/i18n/components/date-text";
 import { Text } from "@/features/i18n/components/text";
-import { orderStatusLabels } from "@/features/orders/order-presentation";
+import { OrderStatusBadge } from "@/features/orders/order-status-badge";
 import type { getCustomerOrderDetails } from "@/services/customer-order.service";
 
 type Events = Awaited<ReturnType<typeof getCustomerOrderDetails>>["timeline"];
@@ -67,10 +68,10 @@ export function CustomerOrderTimeline({ events }: { events: Events }) {
                 <DateText value={event.createdAt} />
               </TimelineDate>
               <TimelineTitle className="break-words">
-                <Text value={orderStatusLabels[event.status]} />
+                <OrderStatusBadge status={event.status} />
               </TimelineTitle>
               <TimelineIndicator
-                className={`flex size-6 items-center justify-center border-0 group-data-[orientation=vertical]/timeline:-left-5 ${unsuccessful ? "bg-destructive/10 text-destructive" : "bg-primary text-primary-foreground"}`}
+                className={`flex size-6 items-center justify-center border-0 group-data-[orientation=vertical]/timeline:-left-5 ${orderIndicatorColor(event.status)}`}
               >
                 <Icon className="size-3.5" aria-hidden="true" />
               </TimelineIndicator>

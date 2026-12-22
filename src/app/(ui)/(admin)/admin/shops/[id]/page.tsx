@@ -47,9 +47,7 @@ export default async function AdminShopDetailPage({
           <p className="text-sm text-muted-foreground">
             <Text value={"Shop details"} />
           </p>
-          <h1 className="mt-1 break-words text-3xl font-semibold tracking-tight">
-            {data.shop.name}
-          </h1>
+          <h1 className="mt-1 break-words page-title">{data.shop.name}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             <Text value={"Owned by "} />
             {data.shop.owner.name}
@@ -89,7 +87,7 @@ export default async function AdminShopDetailPage({
       </div>
 
       <section className="mt-6" aria-labelledby="edit-shop-heading">
-        <h2 id="edit-shop-heading" className="mb-4 text-lg font-semibold">
+        <h2 id="edit-shop-heading" className="mb-4 section-title">
           <Text value={"Edit shop "} />
         </h2>
         <AdminShopForm
