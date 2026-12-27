@@ -14,6 +14,7 @@ import {
   minorUnitsToMoney,
   moneyToMinorUnits,
 } from "@/lib/money";
+import { STOCK_TRACKING_ENABLED, stockCovers } from "@/lib/inventory";
 
 export interface CartProduct {
   id: string;
@@ -54,9 +55,9 @@ export function isValidCartItem(item: CartItem): boolean {
     item.name.length > 0 &&
     /^\d+\.\d{2}$/.test(item.price) &&
     Number.isFinite(item.stockQuantity) &&
-    item.stockQuantity > 0 &&
+    (!STOCK_TRACKING_ENABLED || item.stockQuantity > 0) &&
     quantityValid(item.quantity, item) &&
-    item.quantity <= item.stockQuantity &&
+    stockCovers(item.stockQuantity, item.quantity) &&
     (item.imageUrl === null || typeof item.imageUrl === "string")
   );
 }
@@ -75,7 +76,12 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         }),
       };
     case "add": {
-      if (action.product.stockQuantity < firstOrderQuantity(action.product))
+      if (
+        !stockCovers(
+          action.product.stockQuantity,
+          firstOrderQuantity(action.product),
+        )
+      )
         return state;
       const existing = state.items.find(
         (item) => item.id === action.product.id,
@@ -93,7 +99,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
           action.product.orderingIncrement ?? 1,
         );
         if (
-          nextQuantity > action.product.stockQuantity ||
+          !stockCovers(action.product.stockQuantity, nextQuantity) ||
           !quantityValid(nextQuantity, action.product)
         )
           return state;
@@ -124,7 +130,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         !state.items.some(
           (item) =>
             item.id === action.productId &&
-            action.quantity <= item.stockQuantity &&
+            stockCovers(item.stockQuantity, action.quantity) &&
             quantityValid(action.quantity, item),
         )
       ) {
@@ -132,7 +138,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       }
       return {
         items: state.items.map((item) =>
-          item.id === action.productId && action.quantity <= item.stockQuantity
+          item.id === action.productId &&
+          stockCovers(item.stockQuantity, action.quantity)
             ? { ...item, quantity: action.quantity }
             : item,
         ),

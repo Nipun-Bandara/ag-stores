@@ -12,6 +12,7 @@ import {
   type CartRepository,
 } from "@/repositories/cart.repository";
 import type { CartValidationInput } from "@/validations/cart";
+import { STOCK_TRACKING_ENABLED, stockCovers } from "@/lib/inventory";
 
 export class CartValidationError extends Error {
   constructor(
@@ -46,14 +47,14 @@ export async function validateCartForCheckout(
       !product ||
       !product.isAvailable ||
       product.category.status !== CatalogStatus.ACTIVE ||
-      Number(product.stockQuantity) === 0
+      (STOCK_TRACKING_ENABLED && Number(product.stockQuantity) === 0)
     ) {
       throw new CartValidationError(
         "PRODUCT_UNAVAILABLE",
         "A product in your cart is no longer available.",
       );
     }
-    if (item.quantity > Number(product.stockQuantity)) {
+    if (!stockCovers(Number(product.stockQuantity), item.quantity)) {
       throw new CartValidationError(
         "INSUFFICIENT_STOCK",
         `${product.nameEn} only has ${product.stockQuantity} available.`,

@@ -12,6 +12,7 @@ import { getOwnerDashboard } from "@/services/owner-dashboard.service";
 import { Card, SummaryCard } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { buttonVariants } from "@/components/ui/button";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -50,11 +51,15 @@ export default async function OwnerDashboardPage() {
       label: "Today's revenue",
       value: `LKR ${dashboard.revenueToday}`,
     },
-    {
-      key: "low-stock",
-      label: "Low-stock products",
-      value: dashboard.lowStockProducts.length,
-    },
+    ...(STOCK_TRACKING_ENABLED
+      ? [
+          {
+            key: "low-stock",
+            label: "Low-stock products",
+            value: dashboard.lowStockProducts.length,
+          },
+        ]
+      : []),
   ] as const;
 
   return (
@@ -96,73 +101,75 @@ export default async function OwnerDashboardPage() {
         </div>
       </section>
 
-      <section className="mt-8" aria-labelledby="low-stock-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="low-stock-heading" className="section-title">
-              <Text value={"Low-stock products "} />
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              <Text
-                value={
-                  "Products with remaining stock at or below their configured threshold. "
-                }
-              />
-            </p>
+      {STOCK_TRACKING_ENABLED ? (
+        <section className="mt-8" aria-labelledby="low-stock-heading">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="low-stock-heading" className="section-title">
+                <Text value={"Low-stock products "} />
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                <Text
+                  value={
+                    "Products with remaining stock at or below their configured threshold. "
+                  }
+                />
+              </p>
+            </div>
+            <Link
+              href="/owner/products?inventoryStatus=LOW_STOCK"
+              className="text-sm font-medium underline"
+            >
+              <Text value={"Review inventory "} />
+            </Link>
           </div>
-          <Link
-            href="/owner/products?inventoryStatus=LOW_STOCK"
-            className="text-sm font-medium underline"
-          >
-            <Text value={"Review inventory "} />
-          </Link>
-        </div>
-        {dashboard.lowStockProducts.length ? (
-          <Card className="gap-0 mt-4 overflow-hidden">
-            <ul className="divide-y" data-testid="low-stock-products">
-              {dashboard.lowStockProducts.map((product) => (
-                <li
-                  key={product.id}
-                  className="flex flex-wrap items-center justify-between gap-3 p-4"
-                >
-                  <div>
-                    <p className="font-medium">
-                      <BilingualText
-                        english={product.nameEn}
-                        sinhala={product.nameSi}
-                      />
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {product.shopName}
-                    </p>
-                  </div>
-                  <p className="text-sm">
-                    <span className="font-semibold">
-                      {product.stockQuantity}{" "}
+          {dashboard.lowStockProducts.length ? (
+            <Card className="gap-0 mt-4 overflow-hidden">
+              <ul className="divide-y" data-testid="low-stock-products">
+                {dashboard.lowStockProducts.map((product) => (
+                  <li
+                    key={product.id}
+                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                  >
+                    <div>
+                      <p className="font-medium">
+                        <BilingualText
+                          english={product.nameEn}
+                          sinhala={product.nameSi}
+                        />
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {product.shopName}
+                      </p>
+                    </div>
+                    <p className="text-sm">
+                      <span className="font-semibold">
+                        {product.stockQuantity}{" "}
+                        <Text
+                          value={product.sellingUnit === "KG" ? "kg" : "units"}
+                        />
+                      </span>{" "}
+                      <Text value={"in stock · threshold "} />
+                      {product.lowStockThreshold}{" "}
                       <Text
                         value={product.sellingUnit === "KG" ? "kg" : "units"}
                       />
-                    </span>{" "}
-                    <Text value={"in stock · threshold "} />
-                    {product.lowStockThreshold}{" "}
-                    <Text
-                      value={product.sellingUnit === "KG" ? "kg" : "units"}
-                    />
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : (
-          <Empty className="mt-4">
-            <EmptyHeader>
-              <EmptyTitle>
-                <Text value={"No products are currently low on stock. "} />
-              </EmptyTitle>
-            </EmptyHeader>
-          </Empty>
-        )}
-      </section>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : (
+            <Empty className="mt-4">
+              <EmptyHeader>
+                <EmptyTitle>
+                  <Text value={"No products are currently low on stock. "} />
+                </EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          )}
+        </section>
+      ) : null}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {(

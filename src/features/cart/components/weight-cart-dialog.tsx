@@ -32,6 +32,7 @@ import {
 } from "@/lib/quantity";
 import type { Locale } from "@/lib/i18n/config";
 import { translate } from "@/lib/i18n/text";
+import { stockCovers, weightErrorText, weightMax } from "@/lib/inventory";
 
 export function WeightCartDialog({
   product,
@@ -48,7 +49,7 @@ export function WeightCartDialog({
   const [draft, setDraft] = useState("");
   const [invalid, setInvalid] = useState(false);
   const minimum = firstOrderQuantity(product);
-  const outOfStock = product.stockQuantity < minimum;
+  const outOfStock = !stockCovers(product.stockQuantity, minimum);
   const t = (text: string, params?: Record<string, string | number>) =>
     translate(locale, text, params);
   const inputId = `catalogue-weight-${product.id}`;
@@ -62,7 +63,7 @@ export function WeightCartDialog({
   const valid =
     weight !== undefined &&
     quantityValid(weight, product) &&
-    weight <= product.stockQuantity;
+    stockCovers(product.stockQuantity, weight);
   const total = valid
     ? calculatePricing(product.price, weight!, product.discountTiers ?? [])
         .lineTotal
@@ -139,7 +140,7 @@ export function WeightCartDialog({
                 className="h-10 min-w-0 flex-1 tabular-nums"
                 value={draft}
                 min={displayWeight(minimum, unit)}
-                max={displayWeight(product.stockQuantity, unit)}
+                max={weightMax(product.stockQuantity, unit)}
                 step={unit === "kg" ? "0.001" : "1"}
                 aria-label={t(
                   unit === "kg"
@@ -207,15 +208,10 @@ export function WeightCartDialog({
                 role="alert"
                 className="mt-2 text-xs text-destructive"
               >
-                {t(
-                  unit === "kg"
-                    ? "Enter at least {minimum} kg, up to {maximum} kg, with at most 3 decimal places."
-                    : "Enter a whole number of grams from {minimum} g to {maximum} g.",
-                  {
-                    minimum: displayWeight(minimum, unit),
-                    maximum: displayWeight(product.stockQuantity, unit),
-                  },
-                )}
+                {t(weightErrorText(unit), {
+                  minimum: displayWeight(minimum, unit),
+                  maximum: displayWeight(product.stockQuantity, unit),
+                })}
               </p>
             ) : null}
           </div>

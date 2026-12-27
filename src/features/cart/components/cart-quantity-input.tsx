@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { stockCovers, weightErrorText, weightMax } from "@/lib/inventory";
 
 /** Keep an editing draft so typing 0.125 is possible without coercing intermediate input. */
 export function CartQuantityInput({
@@ -54,7 +55,8 @@ export function CartQuantityInput({
       return;
     }
     const valid =
-      quantityValid(quantity, item) && quantity <= item.stockQuantity;
+      quantityValid(quantity, item) &&
+      stockCovers(item.stockQuantity, quantity);
     setInvalid(!valid);
     if (valid) onChange(item.id, quantity);
   }
@@ -66,7 +68,7 @@ export function CartQuantityInput({
         decreaseLabel={t("Reduce quantity of {name}", { name: item.name })}
         increaseLabel={t("Increase quantity of {name}", { name: item.name })}
         decreaseDisabled={item.quantity <= firstOrderQuantity(item)}
-        increaseDisabled={item.quantity + 1 > item.stockQuantity}
+        increaseDisabled={!stockCovers(item.stockQuantity, item.quantity + 1)}
         onDecrease={() => onChange(item.id, item.quantity - 1)}
         onIncrease={() => onChange(item.id, item.quantity + 1)}
       />
@@ -83,7 +85,7 @@ export function CartQuantityInput({
           min={displayWeight(firstOrderQuantity(item), unit)}
           step={unit === "kg" ? "0.001" : "1"}
           inputMode="decimal"
-          max={displayWeight(item.stockQuantity, unit)}
+          max={weightMax(item.stockQuantity, unit)}
           value={draft}
           onChange={(event) => {
             setDraft(event.currentTarget.value);
@@ -130,15 +132,10 @@ export function CartQuantityInput({
       </div>
       {invalid ? (
         <span id={errorId} role="alert" className="block text-destructive">
-          {t(
-            unit === "kg"
-              ? "Enter at least {minimum} kg, up to {maximum} kg, with at most 3 decimal places."
-              : "Enter a whole number of grams from {minimum} g to {maximum} g.",
-            {
-              minimum: displayWeight(firstOrderQuantity(item), unit),
-              maximum: displayWeight(item.stockQuantity, unit),
-            },
-          )}
+          {t(weightErrorText(unit), {
+            minimum: displayWeight(firstOrderQuantity(item), unit),
+            maximum: displayWeight(item.stockQuantity, unit),
+          })}
         </span>
       ) : null}
     </>

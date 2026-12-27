@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   PreferredLanguage,
   PrismaClient,
@@ -15,6 +15,12 @@ import { getCustomerOrderDetails } from "@/services/customer-order.service";
 import { getOwnerOrder } from "@/services/owner-order.service";
 import { PrismaDeliveryOrderRepository } from "@/repositories/delivery-order.repository";
 import type { AuthenticatedUser } from "@/types/auth";
+
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
 
 const url = process.env.TEST_DATABASE_URL;
 const suite = url ? describe : describe.skip;

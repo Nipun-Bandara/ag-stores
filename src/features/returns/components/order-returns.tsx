@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dialog";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 type Order = Awaited<ReturnType<typeof getOwnerOrder>>;
 
@@ -466,7 +467,7 @@ function ReviewReturnForm({
           </SelectContent>
         </Select>
       </Label>
-      {formik.values.action === "approve" ? (
+      {STOCK_TRACKING_ENABLED && formik.values.action === "approve" ? (
         <Label className="flex items-start gap-3">
           <Checkbox
             checked={formik.values.restock}

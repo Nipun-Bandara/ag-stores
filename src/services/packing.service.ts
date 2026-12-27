@@ -18,6 +18,7 @@ import {
 } from "@/repositories/packing.repository";
 import type { AuthenticatedUser } from "@/types/auth";
 import type { PackedWeightUpdateInput } from "@/validations/packing";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 export class PackingError extends Error {
   constructor(
@@ -117,6 +118,7 @@ export async function savePackedWeight(
       addMinorUnits(subtotal, moneyToMinorUnits(order.deliveryFee.toFixed(2))),
     );
     if (
+      STOCK_TRACKING_ENABLED &&
       !(await transaction.reconcileStock(
         item.productId,
         milliToDecimal(difference),
@@ -147,7 +149,9 @@ export async function savePackedWeight(
       requestedWeight: requested,
       previousPackedWeight: item.packedQuantity?.toString() ?? null,
       newPackedWeight: input.packedQuantity,
-      stockDifference: milliToDecimal(difference),
+      stockDifference: STOCK_TRACKING_ENABLED
+        ? milliToDecimal(difference)
+        : "0",
       oldLineTotal,
       newLineTotal,
       previousSubtotal: order.subtotal.toFixed(2),

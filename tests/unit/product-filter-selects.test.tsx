@@ -1,7 +1,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProductFilterSelects } from "@/features/owner/components/product-filter-selects";
+
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
 
 const categories = [
   {
@@ -27,12 +33,12 @@ describe("owner product filters", () => {
       </form>,
     );
 
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent(
-      "All categories",
-    );
-    expect(screen.getByRole("combobox", { name: "Inventory" })).toHaveTextContent(
-      "All stock levels",
-    );
+    expect(
+      screen.getByRole("combobox", { name: "Category" }),
+    ).toHaveTextContent("All categories");
+    expect(
+      screen.getByRole("combobox", { name: "Inventory" }),
+    ).toHaveTextContent("All stock levels");
   });
 
   it("shows labels while preserving filter values for submission", () => {
@@ -46,12 +52,12 @@ describe("owner product filters", () => {
       </form>,
     );
 
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent(
-      "Beverages",
-    );
-    expect(screen.getByRole("combobox", { name: "Inventory" })).toHaveTextContent(
-      "Low stock",
-    );
+    expect(
+      screen.getByRole("combobox", { name: "Category" }),
+    ).toHaveTextContent("Beverages");
+    expect(
+      screen.getByRole("combobox", { name: "Inventory" }),
+    ).toHaveTextContent("Low stock");
     const values = new FormData(container.querySelector("form")!);
     expect(values.get("categoryId")).toBe("beverages-id");
     expect(values.get("inventoryStatus")).toBe("LOW_STOCK");

@@ -12,6 +12,7 @@ import {
   type StorefrontProductRecord,
   type StorefrontRepository,
 } from "@/repositories/storefront.repository";
+import { stockCovers } from "@/lib/inventory";
 
 export interface StorefrontCategoryView {
   id: string;
@@ -81,7 +82,10 @@ function toProductView(
     orderingIncrement: Number(product.orderingIncrement),
     stockQuantity: Number(product.stockQuantity),
     imageUrl: product.imageUrl,
-    isOutOfStock: Number(product.stockQuantity) < firstOrderQuantity(product),
+    isOutOfStock: !stockCovers(
+      Number(product.stockQuantity),
+      firstOrderQuantity(product),
+    ),
   };
 }
 

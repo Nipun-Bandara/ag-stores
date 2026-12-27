@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import { Card, SummaryCard } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
@@ -232,51 +233,53 @@ export default async function OwnerReportsPage({
           )}
         </Card>
 
-        <Card as="section" className="gap-0 p-5">
-          <h2 className="section-title">
-            <Text value={"Low-stock products"} />
-          </h2>
-          {reports.lowStockProducts.length ? (
-            <ul className="mt-4 divide-y">
-              {reports.lowStockProducts.map((product) => (
-                <li
-                  key={product.productId}
-                  className="flex justify-between gap-4 py-3 text-sm"
-                >
-                  <span>
-                    <span className="font-medium">
-                      <BilingualText
-                        english={product.nameEn}
-                        sinhala={product.nameSi}
+        {STOCK_TRACKING_ENABLED ? (
+          <Card as="section" className="gap-0 p-5">
+            <h2 className="section-title">
+              <Text value={"Low-stock products"} />
+            </h2>
+            {reports.lowStockProducts.length ? (
+              <ul className="mt-4 divide-y">
+                {reports.lowStockProducts.map((product) => (
+                  <li
+                    key={product.productId}
+                    className="flex justify-between gap-4 py-3 text-sm"
+                  >
+                    <span>
+                      <span className="font-medium">
+                        <BilingualText
+                          english={product.nameEn}
+                          sinhala={product.nameSi}
+                        />
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {product.shopName}
+                      </span>
+                    </span>
+                    <span>
+                      {product.stockQuantity}{" "}
+                      <Text
+                        value={product.sellingUnit === "KG" ? "kg" : "units"}
+                      />{" "}
+                      / {product.lowStockThreshold}{" "}
+                      <Text
+                        value={product.sellingUnit === "KG" ? "kg" : "units"}
                       />
                     </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {product.shopName}
-                    </span>
-                  </span>
-                  <span>
-                    {product.stockQuantity}{" "}
-                    <Text
-                      value={product.sellingUnit === "KG" ? "kg" : "units"}
-                    />{" "}
-                    / {product.lowStockThreshold}{" "}
-                    <Text
-                      value={product.sellingUnit === "KG" ? "kg" : "units"}
-                    />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty className="mt-4">
-              <EmptyHeader>
-                <EmptyTitle>
-                  <Text value={"No products are currently low on stock. "} />
-                </EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </Card>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty className="mt-4">
+                <EmptyHeader>
+                  <EmptyTitle>
+                    <Text value={"No products are currently low on stock. "} />
+                  </EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            )}
+          </Card>
+        ) : null}
       </div>
     </section>
   );

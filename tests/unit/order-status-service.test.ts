@@ -18,6 +18,12 @@ import {
 } from "@/services/order-status.service";
 import type { AuthenticatedUser } from "@/types/auth";
 
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
+
 const orderId = "87d9a0e2-8e03-4c30-8377-fb41062017f2";
 const customerId = "9965b2c6-6da9-49fd-9b52-655158116faf";
 const ownerId = "4a59ce72-4c66-4880-8aeb-7dfaa7e2975f";

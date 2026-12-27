@@ -22,6 +22,7 @@ import { calculateDistance } from "@/services/geographic-distance.service";
 import { buildOrderNotifications } from "@/services/order-notification.service";
 import type { AuthenticatedUser } from "@/types/auth";
 import type { CheckoutInput } from "@/validations/checkout";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 type CheckoutErrorCode =
   | "CUSTOMER_ONLY"
@@ -180,7 +181,7 @@ function placeOrder(
         if (
           !current ||
           !current.isAvailable ||
-          Number(current.stockQuantity) === 0 ||
+          (STOCK_TRACKING_ENABLED && Number(current.stockQuantity) === 0) ||
           !current.shop.isActive ||
           current.category.status !== CatalogStatus.ACTIVE
         ) {

@@ -13,6 +13,7 @@ import {
 import { useLocale, useText } from "@/features/i18n/components/locale-provider";
 import { localizeBilingual } from "@/lib/i18n/config";
 import type { ProductFormOptions } from "@/services/product.service";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 export interface ProductFilterValues {
   categoryId: string;
@@ -80,36 +81,41 @@ export function ProductFilterSelects({
           </SelectContent>
         </Select>
       </Label>
-      <Label className="min-w-0 text-sm font-medium" htmlFor="inventoryStatus">
-        {t("Inventory")}
-        <Select
-          name="inventoryStatus"
-          value={selected.inventoryStatus}
-          onValueChange={(value) =>
-            change({ ...selected, inventoryStatus: value ?? "" })
-          }
+      {STOCK_TRACKING_ENABLED ? (
+        <Label
+          className="min-w-0 text-sm font-medium"
+          htmlFor="inventoryStatus"
         >
-          <SelectTrigger id="inventoryStatus" className="mt-2">
-            <SelectValue>
-              {(value) =>
-                inventoryLabels[String(value)] ?? t("All stock levels")
-              }
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false} className="min-w-0">
-            <SelectItem value="">{t("All stock levels")}</SelectItem>
-            <SelectItem value="OUT_OF_STOCK">
-              {inventoryLabels.OUT_OF_STOCK}
-            </SelectItem>
-            <SelectItem value="LOW_STOCK">
-              {inventoryLabels.LOW_STOCK}
-            </SelectItem>
-            <SelectItem value="AVAILABLE">
-              {inventoryLabels.AVAILABLE}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </Label>
+          {t("Inventory")}
+          <Select
+            name="inventoryStatus"
+            value={selected.inventoryStatus}
+            onValueChange={(value) =>
+              change({ ...selected, inventoryStatus: value ?? "" })
+            }
+          >
+            <SelectTrigger id="inventoryStatus" className="mt-2">
+              <SelectValue>
+                {(value) =>
+                  inventoryLabels[String(value)] ?? t("All stock levels")
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} className="min-w-0">
+              <SelectItem value="">{t("All stock levels")}</SelectItem>
+              <SelectItem value="OUT_OF_STOCK">
+                {inventoryLabels.OUT_OF_STOCK}
+              </SelectItem>
+              <SelectItem value="LOW_STOCK">
+                {inventoryLabels.LOW_STOCK}
+              </SelectItem>
+              <SelectItem value="AVAILABLE">
+                {inventoryLabels.AVAILABLE}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </Label>
+      ) : null}
     </>
   );
 }

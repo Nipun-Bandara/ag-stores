@@ -19,6 +19,7 @@ import {
   type RecordReturnInput,
   type ReturnActionInput,
 } from "@/validations/order-return";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 export class ReturnError extends Error {
   constructor(
@@ -307,7 +308,11 @@ export async function reviewOrderReturn(
         } else {
           if (record.status !== "PENDING")
             throw new ReturnError("This return has already been reviewed.");
-          const restock = input.action === "approve" && input.restock;
+          // Stock is not deducted while tracking is off, so returns never restock.
+          const restock =
+            STOCK_TRACKING_ENABLED &&
+            input.action === "approve" &&
+            input.restock;
           if (restock) {
             const product = await tx.product.findUnique({
               where: { id: record.orderItem.productId },

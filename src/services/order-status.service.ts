@@ -20,6 +20,7 @@ import {
   buildOrderNotifications,
   notificationTypeForOrderStatus,
 } from "@/services/order-notification.service";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 type OrderStatusServiceErrorCode =
   | "ORDER_NOT_FOUND"
@@ -161,9 +162,12 @@ export async function transitionOrderStatus(
     }
 
     if (
-      nextStatus === OrderStatus.CANCELLED ||
-      nextStatus === OrderStatus.REJECTED
+      STOCK_TRACKING_ENABLED &&
+      (nextStatus === OrderStatus.CANCELLED ||
+        nextStatus === OrderStatus.REJECTED)
     ) {
+      // Checkout deducts stock only while tracking is on, so only then is
+      // there anything to give back.
       await transaction.restoreStock(order.items);
     }
 

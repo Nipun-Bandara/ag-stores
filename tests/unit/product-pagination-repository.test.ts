@@ -5,6 +5,12 @@ import { PrismaProductRepository } from "@/repositories/product.repository";
 import { parseProductPage, productPageInfo } from "@/lib/product-pagination";
 import { getStorefrontProductPage } from "@/services/storefront.service";
 
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
+
 it("bounds requested pages and page sizes and clamps pages after filtering", () => {
   expect(parseProductPage({})).toEqual({ page: 1, pageSize: 24 });
   expect(parseProductPage({ page: "-2", pageSize: "8000" })).toEqual({

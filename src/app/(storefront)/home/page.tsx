@@ -21,8 +21,7 @@ import {
   listStorefrontProducts,
 } from "@/services/storefront.service";
 
-/** Category rows on the home page, and products shown in each row. */
-const HOME_ROW_LIMIT = 6;
+/** Products shown in each category row on the home page. */
 const PRODUCTS_PER_ROW = 10;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,19 +40,18 @@ export default async function StoreHomePage() {
   const copy = getDictionary(locale).storefront;
   const href = (path: string) => routePath(path, locale, localizedRoute);
   const stocked = categories.filter((category) => category.productCount > 0);
-  // A random handful of categories each visit; within a row the repository
-  // already orders products by their discount, highest first.
+  // Every category with products, in a random order each visit; within a row
+  // the repository already orders products by their discount, highest first.
+  // Rows that come back empty are dropped below.
   const rows = (
     await Promise.all(
-      shuffled(stocked)
-        .slice(0, HOME_ROW_LIMIT)
-        .map(async (category) => ({
-          category,
-          products: await listStorefrontProducts({
-            categoryId: category.id,
-            limit: PRODUCTS_PER_ROW,
-          }),
-        })),
+      shuffled(stocked).map(async (category) => ({
+        category,
+        products: await listStorefrontProducts({
+          categoryId: category.id,
+          limit: PRODUCTS_PER_ROW,
+        }),
+      })),
     )
   ).filter((row) => row.products.length > 0);
 
