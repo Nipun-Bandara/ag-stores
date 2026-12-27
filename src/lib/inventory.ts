@@ -6,8 +6,10 @@ import { inventoryRules } from "@/lib/inventory-rules";
  * While this is `false`:
  * - a product is sold whenever it is available (`isAvailable`), its category
  *   is active and its shop is active; its stock quantity is never checked;
- * - checkout, packing, cancellations and returns leave stock levels exactly as
- *   they are (nothing is reserved, deducted or restored);
+ * - checkout deducts no stock, and the order is marked `stockReserved: false`
+ *   so its cancellation, packing and returns leave stock untouched too (orders
+ *   placed while tracking was on still give their stock back);
+ * - one order can hold at most `UNTRACKED_LINE_LIMIT` of each product;
  * - low-stock thresholds raise no warnings, and no product is shown as
  *   "out of stock" or "low stock".
  *
@@ -16,10 +18,7 @@ import { inventoryRules } from "@/lib/inventory-rules";
  */
 const STOCK_TRACKING = false;
 
-export const {
-  STOCK_TRACKING_ENABLED,
-  stockCovers,
-  stockLimit,
-  weightMax,
-  weightErrorText,
-} = inventoryRules(STOCK_TRACKING);
+export const { STOCK_TRACKING_ENABLED, stockCovers, stockLimit, weightMax } =
+  inventoryRules(STOCK_TRACKING);
+
+export { UNTRACKED_LINE_LIMIT } from "@/lib/inventory-rules";

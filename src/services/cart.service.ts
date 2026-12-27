@@ -12,7 +12,11 @@ import {
   type CartRepository,
 } from "@/repositories/cart.repository";
 import type { CartValidationInput } from "@/validations/cart";
-import { STOCK_TRACKING_ENABLED, stockCovers } from "@/lib/inventory";
+import {
+  STOCK_TRACKING_ENABLED,
+  UNTRACKED_LINE_LIMIT,
+  stockCovers,
+} from "@/lib/inventory";
 
 export class CartValidationError extends Error {
   constructor(
@@ -55,10 +59,15 @@ export async function validateCartForCheckout(
       );
     }
     if (!stockCovers(Number(product.stockQuantity), item.quantity)) {
-      throw new CartValidationError(
-        "INSUFFICIENT_STOCK",
-        `${product.nameEn} only has ${product.stockQuantity} available.`,
-      );
+      throw STOCK_TRACKING_ENABLED
+        ? new CartValidationError(
+            "INSUFFICIENT_STOCK",
+            `${product.nameEn} only has ${product.stockQuantity} available.`,
+          )
+        : new CartValidationError(
+            "INVALID_QUANTITY",
+            `You can order at most ${UNTRACKED_LINE_LIMIT} of ${product.nameEn} at a time.`,
+          );
     }
 
     if (

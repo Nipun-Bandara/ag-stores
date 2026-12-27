@@ -18,12 +18,6 @@ import {
 } from "@/services/order-status.service";
 import type { AuthenticatedUser } from "@/types/auth";
 
-// These tests cover the stock-checked behaviour, so they run with stock
-// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
-vi.mock("@/lib/inventory", async () =>
-  (await import("@/lib/inventory-rules")).inventoryRules(true),
-);
-
 const orderId = "87d9a0e2-8e03-4c30-8377-fb41062017f2";
 const customerId = "9965b2c6-6da9-49fd-9b52-655158116faf";
 const ownerId = "4a59ce72-4c66-4880-8aeb-7dfaa7e2975f";
@@ -52,6 +46,7 @@ function order(
     shopId,
     status,
     packingRequired: false,
+    stockReserved: true,
     total: new Prisma.Decimal("200.00"),
     shop: {
       ownerId,
@@ -164,6 +159,22 @@ describe("order status service", () => {
       status: OrderStatus.CONFIRMED,
       changedAt: "2026-09-28T12:00:00.000Z",
     });
+  });
+
+  it("restores no stock for an order whose checkout took none", async () => {
+    const record = { ...order(), stockReserved: false };
+    const { repository, transaction } = repositoryFor(record);
+
+    await transitionOrderStatus(
+      user(customerId, UserRole.CUSTOMER),
+      orderId,
+      OrderStatus.CANCELLED,
+      "Ordered by mistake",
+      repository,
+    );
+
+    expect(transaction.updateStatus).toHaveBeenCalled();
+    expect(transaction.restoreStock).not.toHaveBeenCalled();
   });
 
   it("stores customer cancellation details and restores reserved stock", async () => {

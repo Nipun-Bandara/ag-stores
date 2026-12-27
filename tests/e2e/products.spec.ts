@@ -1,5 +1,6 @@
 import { mobileForTestAccount } from "./helpers/accounts";
 import { expect, test } from "@playwright/test";
+import { STOCK_TRACKING_ENABLED } from "../../src/lib/inventory";
 
 test("shop owner creates, views, edits, stocks, and disables a product", async ({
   page,
@@ -66,12 +67,23 @@ test("shop owner creates, views, edits, stocks, and disables a product", async (
   await expect(
     product.getByRole("spinbutton", { name: "Stock (units)" }),
   ).toHaveValue("15");
-  await expect(product.getByTestId("inventory-status")).toHaveText("Low stock");
-
-  await page.getByRole("combobox", { name: "Inventory" }).click();
-  await page.getByRole("option", { name: "Low stock" }).click();
-  await expect(page).toHaveURL(/inventoryStatus=LOW_STOCK/);
-  await expect(product).toBeVisible();
+  // Stock levels are labelled and filterable only while stock tracking is on.
+  if (STOCK_TRACKING_ENABLED) {
+    await expect(product.getByTestId("inventory-status")).toHaveText(
+      "Low stock",
+    );
+    await page.getByRole("combobox", { name: "Inventory" }).click();
+    await page.getByRole("option", { name: "Low stock" }).click();
+    await expect(page).toHaveURL(/inventoryStatus=LOW_STOCK/);
+    await expect(product).toBeVisible();
+  } else {
+    await expect(product.getByTestId("inventory-status")).toHaveText(
+      "In stock",
+    );
+    await expect(page.getByRole("combobox", { name: "Inventory" })).toHaveCount(
+      0,
+    );
+  }
 
   await product
     .getByRole("button", { name: `Mark unavailable ${updatedName}` })

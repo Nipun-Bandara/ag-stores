@@ -18,7 +18,7 @@ import { translate } from "@/lib/i18n/text";
 import { shuffled } from "@/lib/shuffle";
 import {
   listStorefrontCategories,
-  listStorefrontProducts,
+  listTopProductsByCategory,
 } from "@/services/storefront.service";
 
 /** Products shown in each category row on the home page. */
@@ -41,19 +41,18 @@ export default async function StoreHomePage() {
   const href = (path: string) => routePath(path, locale, localizedRoute);
   const stocked = categories.filter((category) => category.productCount > 0);
   // Every category with products, in a random order each visit; within a row
-  // the repository already orders products by their discount, highest first.
-  // Rows that come back empty are dropped below.
-  const rows = (
-    await Promise.all(
-      shuffled(stocked).map(async (category) => ({
-        category,
-        products: await listStorefrontProducts({
-          categoryId: category.id,
-          limit: PRODUCTS_PER_ROW,
-        }),
-      })),
-    )
-  ).filter((row) => row.products.length > 0);
+  // products come best discount first. One query loads all rows, and rows
+  // that come back empty are dropped.
+  const productsByCategory = await listTopProductsByCategory(
+    stocked.map((category) => category.id),
+    PRODUCTS_PER_ROW,
+  );
+  const rows = shuffled(stocked)
+    .map((category) => ({
+      category,
+      products: productsByCategory.get(category.id) ?? [],
+    }))
+    .filter((row) => row.products.length > 0);
 
   return (
     <section className="min-w-0 w-full">

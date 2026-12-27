@@ -9,6 +9,7 @@ import {
 } from "@/features/cart/cart-state";
 import {
   STOCK_TRACKING_ENABLED,
+  UNTRACKED_LINE_LIMIT,
   stockCovers,
   stockLimit,
 } from "@/lib/inventory";
@@ -53,7 +54,8 @@ describe("with stock tracking off", () => {
   it("is off", () => {
     expect(STOCK_TRACKING_ENABLED).toBe(false);
     expect(stockCovers(0, 50)).toBe(true);
-    expect(stockLimit(3)).toBeUndefined();
+    expect(stockLimit(3)).toBe(UNTRACKED_LINE_LIMIT);
+    expect(stockCovers(0, UNTRACKED_LINE_LIMIT + 1)).toBe(false);
   });
 
   it("adds and keeps products in the cart whatever their stock", () => {
@@ -73,6 +75,13 @@ describe("with stock tracking off", () => {
 
     expect(updated.items).toEqual([{ ...product, quantity: 12 }]);
     expect(isValidCartItem(updated.items[0]!)).toBe(true);
+
+    const tooMany = cartReducer(updated, {
+      type: "update",
+      productId,
+      quantity: UNTRACKED_LINE_LIMIT + 1,
+    });
+    expect(tooMany).toBe(updated);
   });
 
   it("prices any quantity of an available product with no stock", async () => {
@@ -81,6 +90,15 @@ describe("with stock tracking off", () => {
       repository(record()),
     );
     expect(result.items[0]).toMatchObject({ quantity: 20, stockQuantity: 0 });
+  });
+
+  it("rejects more than the per-order limit of one product", async () => {
+    await expect(
+      validateCartForCheckout(
+        { items: [{ productId, quantity: UNTRACKED_LINE_LIMIT + 1 }] },
+        repository(record()),
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_QUANTITY" });
   });
 
   it("still rejects products the owner made unavailable", async () => {

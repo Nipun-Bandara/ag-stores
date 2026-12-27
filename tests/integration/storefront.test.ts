@@ -9,6 +9,7 @@ import {
   getStorefrontProduct,
   listStorefrontCategories,
   listStorefrontProducts,
+  listTopProductsByCategory,
 } from "@/services/storefront.service";
 
 // These tests cover the stock-checked behaviour, so they run with stock
@@ -111,6 +112,23 @@ describeWithDatabase("customer storefront queries", () => {
     expect(products.every(({ categoryId }) => categoryId === groceriesId)).toBe(
       true,
     );
+  });
+
+  it("loads each home page row in one query, in category page order", async () => {
+    const categoryPage = await listStorefrontProducts({
+      categoryId: groceriesId,
+      limit: 2,
+    });
+    const rows = await listTopProductsByCategory(
+      [groceriesId, inactiveCategoryId],
+      2,
+    );
+
+    expect(rows.get(groceriesId)?.map(({ id }) => id)).toEqual(
+      categoryPage.map(({ id }) => id),
+    );
+    expect(rows.has(inactiveCategoryId)).toBe(false);
+    await expect(listTopProductsByCategory([], 2)).resolves.toEqual(new Map());
   });
 
   it("returns visible product details and hides excluded products", async () => {

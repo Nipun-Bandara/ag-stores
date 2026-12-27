@@ -799,8 +799,6 @@
   "Update weight for {name}": "{name} සඳහා බර යාවත්කාලීන කරන්න",
   "Add {name} to cart": "{name} කරත්තයට එක් කරන්න",
   "Minimum {quantity} kg": "අවම ප්‍රමාණය කි.ග්‍රෑ. {quantity}",
-  "Enter at least {minimum} kg, with at most 3 decimal places.": "දශමස්ථාන 3ක් දක්වා භාවිත කර අවම වශයෙන් කි.ග්‍රෑ. {minimum} ක බරක් ඇතුළත් කරන්න.",
-  "Enter a whole number of grams, at least {minimum} g.": "අවම වශයෙන් ග්‍රෑම් {minimum} ක පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න.",
   "Enter at least {minimum} kg, up to {maximum} kg, with at most 3 decimal places.": "දශමස්ථාන 3ක් දක්වා භාවිත කර කි.ග්‍රෑ. {minimum} සිට {maximum} දක්වා බරක් ඇතුළත් කරන්න.",
   "Increase quantity of {name}": "{name} ප්‍රමාණය වැඩි කරන්න",
   "Regular price": "සාමාන්‍ය මිල",

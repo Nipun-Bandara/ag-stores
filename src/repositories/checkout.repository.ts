@@ -226,6 +226,7 @@ class PrismaCheckoutTransaction implements CheckoutTransaction {
       data: {
         customerId: data.customerId,
         idempotencyKey: data.idempotencyKey ?? null,
+        stockReserved: STOCK_TRACKING_ENABLED,
         shopId: data.shopId,
         deliveryAddressId: data.deliveryAddressId,
         subtotal: data.subtotal,

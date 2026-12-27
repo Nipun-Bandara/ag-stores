@@ -32,7 +32,7 @@ import {
 } from "@/lib/quantity";
 import type { Locale } from "@/lib/i18n/config";
 import { translate } from "@/lib/i18n/text";
-import { stockCovers, weightErrorText, weightMax } from "@/lib/inventory";
+import { stockCovers, weightMax } from "@/lib/inventory";
 
 export function WeightCartDialog({
   product,
@@ -208,10 +208,15 @@ export function WeightCartDialog({
                 role="alert"
                 className="mt-2 text-xs text-destructive"
               >
-                {t(weightErrorText(unit), {
-                  minimum: displayWeight(minimum, unit),
-                  maximum: displayWeight(product.stockQuantity, unit),
-                })}
+                {t(
+                  unit === "kg"
+                    ? "Enter at least {minimum} kg, up to {maximum} kg, with at most 3 decimal places."
+                    : "Enter a whole number of grams from {minimum} g to {maximum} g.",
+                  {
+                    minimum: displayWeight(minimum, unit),
+                    maximum: weightMax(product.stockQuantity, unit),
+                  },
+                )}
               </p>
             ) : null}
           </div>

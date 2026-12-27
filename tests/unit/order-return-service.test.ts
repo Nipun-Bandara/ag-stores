@@ -9,12 +9,6 @@ import {
   returnOrderScope,
 } from "@/services/order-return.service";
 
-// These tests cover the stock-checked behaviour, so they run with stock
-// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
-vi.mock("@/lib/inventory", async () =>
-  (await import("@/lib/inventory-rules")).inventoryRules(true),
-);
-
 const orderId = "00000000-0000-4000-8000-000000000001";
 const itemId = "00000000-0000-4000-8000-000000000002";
 const requestId = "00000000-0000-4000-8000-000000000003";
@@ -47,7 +41,9 @@ function database() {
     $queryRaw: vi.fn().mockResolvedValue([]),
     order: {
       findFirst: vi.fn().mockResolvedValue({
+        id: "order",
         status: "DELIVERED",
+        stockReserved: true,
         items: [
           {
             id: itemId,
@@ -212,6 +208,27 @@ describe("order return workflow", () => {
           restock: true,
           reviewedById: owner.id,
         }),
+      }),
+    );
+  });
+  it("does not restock an order whose checkout took no stock", async () => {
+    const { db, tx } = database();
+    tx.order.findFirst.mockResolvedValue({
+      id: "order",
+      status: "DELIVERED",
+      stockReserved: false,
+    });
+    await reviewOrderReturn(
+      owner,
+      orderId,
+      requestId,
+      { action: "approve", restock: true },
+      db,
+    );
+    expect(tx.product.update).not.toHaveBeenCalled();
+    expect(tx.orderReturn.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "APPROVED", restock: false }),
       }),
     );
   });

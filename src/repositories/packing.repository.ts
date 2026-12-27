@@ -14,6 +14,7 @@ const packingOrderSelect = {
   status: true,
   packingRequired: true,
   packingVersion: true,
+  stockReserved: true,
   subtotal: true,
   total: true,
   deliveryFee: true,

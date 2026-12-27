@@ -64,6 +64,11 @@ export interface StorefrontRepository {
   ): Promise<StorefrontProductRecord[]>;
   countProducts(filters: StorefrontProductFilters): Promise<number>;
   findProductById(productId: string): Promise<StorefrontProductRecord | null>;
+  /** Up to `perCategory` visible products of each category, best discount first. */
+  findTopProductsByCategory(
+    categoryIds: string[],
+    perCategory: number,
+  ): Promise<StorefrontProductRecord[]>;
 }
 
 /** Visibility rules shared by every storefront query (search is in SQL). */
@@ -133,6 +138,21 @@ function visibleProductsSql(filters: StorefrontProductFilters): Prisma.Sql {
     AND c.status = 'ACTIVE'
     ${filters.categoryId ? Prisma.sql`AND p."categoryId" = ${filters.categoryId}::uuid` : Prisma.empty}`;
 }
+
+/**
+ * The discount customers actually see at the minimum purchasable quantity,
+ * joined as `discount`, and the order that ranks products by it.
+ */
+const minimumQuantityDiscountJoin = Prisma.sql`LEFT JOIN LATERAL (
+  SELECT t."discountAmount" FROM product_discount_tiers t
+  WHERE t."productId" = p.id AND t."minimumQuantity" <= CASE
+    WHEN p."sellingUnit" = 'KG' THEN GREATEST(p."minimumOrderQuantity", 0.002)
+    ELSE CEIL(p."minimumOrderQuantity" / NULLIF(p."orderingIncrement", 0)) * p."orderingIncrement"
+  END
+  ORDER BY t."minimumQuantity" DESC LIMIT 1
+) discount ON TRUE`;
+const discountOrder = Prisma.sql`COALESCE(discount."discountAmount" / NULLIF(p.price, 0), 0) DESC,
+  p."nameEn" ASC, s.name ASC, p.id ASC`;
 
 function pageWindow(filters: StorefrontProductFilters) {
   const pageSize = filters.pageSize ?? DEFAULT_PRODUCT_PAGE_SIZE;
@@ -243,20 +263,37 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
       SELECT p.id FROM products p
       JOIN shops s ON s.id = p."shopId"
       JOIN categories c ON c.id = p."categoryId"
-      LEFT JOIN LATERAL (
-        SELECT t."discountAmount" FROM product_discount_tiers t
-        WHERE t."productId" = p.id AND t."minimumQuantity" <= CASE
-          WHEN p."sellingUnit" = 'KG' THEN GREATEST(p."minimumOrderQuantity", 0.002)
-          ELSE CEIL(p."minimumOrderQuantity" / NULLIF(p."orderingIncrement", 0)) * p."orderingIncrement"
-        END
-        ORDER BY t."minimumQuantity" DESC LIMIT 1
-      ) discount ON TRUE
+      ${minimumQuantityDiscountJoin}
       WHERE ${visibleProductsSql(filters)}
-      ORDER BY COALESCE(discount."discountAmount" / NULLIF(p.price, 0), 0) DESC,
-        p."nameEn" ASC, s.name ASC, p.id ASC
+      ORDER BY ${discountOrder}
       LIMIT ${limit} OFFSET ${offset}
     `);
     return this.loadInOrder(filters, ids);
+  }
+
+  async findTopProductsByCategory(
+    categoryIds: string[],
+    perCategory: number,
+  ): Promise<StorefrontProductRecord[]> {
+    if (!categoryIds.length || perCategory < 1) return [];
+    // One ranked query for every row instead of one query per category.
+    const ids = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT ranked.id FROM (
+        SELECT p.id, p."categoryId",
+          ROW_NUMBER() OVER (PARTITION BY p."categoryId" ORDER BY ${discountOrder}) AS rank
+        FROM products p
+        JOIN shops s ON s.id = p."shopId"
+        JOIN categories c ON c.id = p."categoryId"
+        ${minimumQuantityDiscountJoin}
+        WHERE ${visibleProductsSql({})}
+          AND p."categoryId" IN (${Prisma.join(
+            categoryIds.map((id) => Prisma.sql`${id}::uuid`),
+          )})
+      ) ranked
+      WHERE ranked.rank <= ${perCategory}
+      ORDER BY ranked."categoryId", ranked.rank
+    `);
+    return this.loadInOrder({}, ids);
   }
 
   /** Full records for ids chosen in SQL, keeping the SQL order. */

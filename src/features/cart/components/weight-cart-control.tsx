@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { translate } from "@/lib/i18n/text";
 import type { Locale } from "@/lib/i18n/config";
-import { stockCovers, weightErrorText, weightMax } from "@/lib/inventory";
+import { stockCovers, weightMax } from "@/lib/inventory";
 
 export function WeightCartControl({
   product,
@@ -168,10 +168,15 @@ export function WeightCartControl({
       </p>
       {invalid ? (
         <p id={errorId} role="alert" className="text-xs text-destructive">
-          {t(weightErrorText(unit), {
-            minimum: displayWeight(minimum, unit),
-            maximum: displayWeight(product.stockQuantity, unit),
-          })}
+          {t(
+            unit === "kg"
+              ? "Enter at least {minimum} kg, up to {maximum} kg, with at most 3 decimal places."
+              : "Enter a whole number of grams from {minimum} g to {maximum} g.",
+            {
+              minimum: displayWeight(minimum, unit),
+              maximum: weightMax(product.stockQuantity, unit),
+            },
+          )}
         </p>
       ) : null}
     </div>

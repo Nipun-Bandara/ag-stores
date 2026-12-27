@@ -327,6 +327,9 @@ model Order {
   packingRequired    Boolean       @default(false)
   packingVersion     Int           @default(0)
   packingFinalizedAt DateTime?     @db.Timestamptz(3)
+  /// Whether checkout deducted stock for this order. Cancellations, packing
+  /// and returns change stock only for orders where it is true.
+  stockReserved      Boolean       @default(true)
   customerNote       String?
   /// Client-supplied key that makes checkout retries return the original order.
   idempotencyKey     String?       @db.VarChar(64)

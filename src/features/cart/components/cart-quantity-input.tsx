@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { stockCovers, weightErrorText, weightMax } from "@/lib/inventory";
+import { stockCovers, weightMax } from "@/lib/inventory";
 
 /** Keep an editing draft so typing 0.125 is possible without coercing intermediate input. */
 export function CartQuantityInput({
@@ -132,10 +132,15 @@ export function CartQuantityInput({
       </div>
       {invalid ? (
         <span id={errorId} role="alert" className="block text-destructive">
-          {t(weightErrorText(unit), {
-            minimum: displayWeight(firstOrderQuantity(item), unit),
-            maximum: displayWeight(item.stockQuantity, unit),
-          })}
+          {t(
+            unit === "kg"
+              ? "Enter at least {minimum} kg, up to {maximum} kg, with at most 3 decimal places."
+              : "Enter a whole number of grams from {minimum} g to {maximum} g.",
+            {
+              minimum: displayWeight(firstOrderQuantity(item), unit),
+              maximum: weightMax(item.stockQuantity, unit),
+            },
+          )}
         </span>
       ) : null}
     </>

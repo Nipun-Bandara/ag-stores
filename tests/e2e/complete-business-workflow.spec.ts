@@ -17,6 +17,10 @@ import {
   UserRole,
 } from "../../src/generated/prisma/client";
 import { hashPassword } from "../../src/lib/auth/password";
+import {
+  STOCK_TRACKING_ENABLED,
+  UNTRACKED_LINE_LIMIT,
+} from "../../src/lib/inventory";
 
 const databaseUrl =
   process.env.TEST_DATABASE_URL ??
@@ -445,26 +449,34 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     await expect(page).toHaveURL(/\/forbidden$/);
   });
 
-  test("rejects insufficient stock and checkout from a closed shop", async ({
+  test("rejects too large a quantity and checkout from a closed shop", async ({
     page,
   }) => {
     await signIn(page, customerEmail, "/account");
+    // With stock tracking on, the limit is the product's stock of 1; with it
+    // off, the fixed per-order limit.
     const insufficient = await page.evaluate(
-      async ({ deliveryAddressId, productId }) => {
+      async ({ deliveryAddressId, productId, quantity }) => {
         const response = await fetch("/api/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             deliveryAddressId,
-            items: [{ productId, quantity: 2 }],
+            items: [{ productId, quantity }],
           }),
         });
         return { status: response.status, body: await response.json() };
       },
-      { deliveryAddressId: addressId, productId: stockProductId },
+      {
+        deliveryAddressId: addressId,
+        productId: stockProductId,
+        quantity: STOCK_TRACKING_ENABLED ? 2 : UNTRACKED_LINE_LIMIT + 1,
+      },
     );
     expect(insufficient.status).toBe(409);
-    expect(insufficient.body.error.code).toBe("INSUFFICIENT_STOCK");
+    expect(insufficient.body.error.code).toBe(
+      STOCK_TRACKING_ENABLED ? "INSUFFICIENT_STOCK" : "INVALID_QUANTITY",
+    );
     await expect(
       prisma.product.findUniqueOrThrow({ where: { id: stockProductId } }),
     ).resolves.toMatchObject({ stockQuantity: 1 });

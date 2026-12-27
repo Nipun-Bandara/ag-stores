@@ -35,7 +35,6 @@ import {
 } from "@/components/ui/dialog";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 type Order = Awaited<ReturnType<typeof getOwnerOrder>>;
 
@@ -235,6 +234,7 @@ export function OrderReturns({
           {review ? (
             <ReviewReturnForm
               key={review.id}
+              canRestock={order.stockReserved}
               onSave={(input) => act(review, input)}
             />
           ) : null}
@@ -424,8 +424,11 @@ function RecordReturnForm({
 }
 
 function ReviewReturnForm({
+  canRestock,
   onSave,
 }: {
+  /** False when checkout took no stock for the order, so none can go back. */
+  canRestock: boolean;
   onSave: (input: ReturnActionInput) => Promise<boolean>;
 }) {
   const t = useText();
@@ -467,7 +470,7 @@ function ReviewReturnForm({
           </SelectContent>
         </Select>
       </Label>
-      {STOCK_TRACKING_ENABLED && formik.values.action === "approve" ? (
+      {canRestock && formik.values.action === "approve" ? (
         <Label className="flex items-start gap-3">
           <Checkbox
             checked={formik.values.restock}

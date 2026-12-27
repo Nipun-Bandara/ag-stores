@@ -111,6 +111,25 @@ export async function listStorefrontProducts(
   return (await repository.findProducts(filters)).map(toProductView);
 }
 
+/** Up to `perCategory` products of each category, keyed by category id. */
+export async function listTopProductsByCategory(
+  categoryIds: string[],
+  perCategory: number,
+  repository: StorefrontRepository = getStorefrontRepository(),
+): Promise<Map<string, StorefrontProductView[]>> {
+  const rows = new Map<string, StorefrontProductView[]>();
+  for (const record of await repository.findTopProductsByCategory(
+    categoryIds,
+    perCategory,
+  )) {
+    const product = toProductView(record);
+    const row = rows.get(product.categoryId);
+    if (row) row.push(product);
+    else rows.set(product.categoryId, [product]);
+  }
+  return rows;
+}
+
 export async function getStorefrontProduct(
   productId: string,
   repository: StorefrontRepository = getStorefrontRepository(),

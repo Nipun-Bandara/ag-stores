@@ -64,6 +64,7 @@ it("clamps an out-of-range customer page before fetching its rows", async () => 
     findCategories: vi.fn(),
     findCategoryById: vi.fn(),
     findProductById: vi.fn(),
+    findTopProductsByCategory: vi.fn(),
   };
   const result = await getStorefrontProductPage(
     { search: "tea" },
