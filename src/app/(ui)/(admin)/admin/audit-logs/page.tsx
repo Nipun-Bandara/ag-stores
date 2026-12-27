@@ -107,7 +107,7 @@ export default async function AdminAuditLogsPage({
                   </TableCell>
                   <TableCell
                     mobileLabel={t("Activity")}
-                    className="min-w-64 max-w-md whitespace-normal align-top"
+                    className="min-w-64 max-w-md whitespace-normal align-top [overflow-wrap:anywhere]"
                   >
                     <p className="font-medium">{view.action}</p>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -116,13 +116,13 @@ export default async function AdminAuditLogsPage({
                   </TableCell>
                   <TableCell
                     mobileLabel={t("Changed by")}
-                    className="min-w-36 max-w-52 whitespace-normal break-words align-top"
+                    className="min-w-36 max-w-52 whitespace-normal align-top [overflow-wrap:anywhere]"
                   >
                     {view.actor}
                   </TableCell>
                   <TableCell
                     mobileLabel={t("Affected record")}
-                    className="min-w-40 max-w-64 whitespace-normal break-words align-top"
+                    className="min-w-40 max-w-64 whitespace-normal align-top [overflow-wrap:anywhere]"
                   >
                     {view.entityHref ? (
                       <Link

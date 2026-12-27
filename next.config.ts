@@ -13,6 +13,8 @@ const storageHost = (() => {
 
 const nextConfig: NextConfig = {
   images: {
+    // Product images render unoptimized; the optimizer endpoint only needs
+    // to reach managed product photos, so keep its remote list narrow.
     remotePatterns: [
       ...(storageHost
         ? [
@@ -23,18 +25,6 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      {
-        protocol: "https",
-        hostname: "flowbite.com",
-      },
-      {
-        protocol: "https",
-        hostname: "api.dicebear.com",
-      },
     ],
   },
   reactStrictMode: true,
