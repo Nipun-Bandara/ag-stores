@@ -12,6 +12,7 @@ import {
   type StorefrontProductRecord,
   type StorefrontRepository,
 } from "@/repositories/storefront.repository";
+import { stockCovers } from "@/lib/inventory";
 
 export interface StorefrontCategoryView {
   id: string;
@@ -81,7 +82,10 @@ function toProductView(
     orderingIncrement: Number(product.orderingIncrement),
     stockQuantity: Number(product.stockQuantity),
     imageUrl: product.imageUrl,
-    isOutOfStock: Number(product.stockQuantity) < firstOrderQuantity(product),
+    isOutOfStock: !stockCovers(
+      Number(product.stockQuantity),
+      firstOrderQuantity(product),
+    ),
   };
 }
 
@@ -105,6 +109,25 @@ export async function listStorefrontProducts(
   repository: StorefrontRepository = getStorefrontRepository(),
 ): Promise<StorefrontProductView[]> {
   return (await repository.findProducts(filters)).map(toProductView);
+}
+
+/** Up to `perCategory` products of each category, keyed by category id. */
+export async function listTopProductsByCategory(
+  categoryIds: string[],
+  perCategory: number,
+  repository: StorefrontRepository = getStorefrontRepository(),
+): Promise<Map<string, StorefrontProductView[]>> {
+  const rows = new Map<string, StorefrontProductView[]>();
+  for (const record of await repository.findTopProductsByCategory(
+    categoryIds,
+    perCategory,
+  )) {
+    const product = toProductView(record);
+    const row = rows.get(product.categoryId);
+    if (row) row.push(product);
+    else rows.set(product.categoryId, [product]);
+  }
+  return rows;
 }
 
 export async function getStorefrontProduct(

@@ -39,6 +39,7 @@ const ownerOrderDetailSelect = {
   packingRequired: true,
   packingVersion: true,
   packingFinalizedAt: true,
+  stockReserved: true,
   customerNote: true,
   cancelledAt: true,
   cancellationReason: true,

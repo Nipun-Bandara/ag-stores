@@ -4,13 +4,19 @@ import { randomUUID } from "node:crypto";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { POST as cancelOrderRoute } from "@/app/api/account/orders/[orderId]/cancel/route";
 import { POST as registerRoute } from "@/app/api/auth/register/route";
 import { OrderStatus, PrismaClient } from "@/generated/prisma/client";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { hashSessionToken } from "@/lib/auth/session-token";
+
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = databaseUrl ? describe : describe.skip;

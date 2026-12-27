@@ -17,6 +17,7 @@ const orderTransitionSelect = {
   shopId: true,
   status: true,
   packingRequired: true,
+  stockReserved: true,
   total: true,
   shop: { select: { ownerId: true, weightDifferenceAllowancePct: true } },
   batchAssignment: {

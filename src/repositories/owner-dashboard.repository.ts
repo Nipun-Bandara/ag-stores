@@ -1,4 +1,5 @@
 import { OrderStatus, type PrismaClient } from "@/generated/prisma/client";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 export interface OwnerDashboardStatusCount {
   status: OrderStatus;
@@ -64,29 +65,32 @@ export class PrismaOwnerDashboardRepository implements OwnerDashboardRepository 
           _count: { _all: true },
           _sum: { total: true },
         }),
-        this.prisma.product.findMany({
-          where: {
-            shop: { ownerId },
-            stockQuantity: {
-              gt: 0,
-              lte: this.prisma.product.fields.lowStockThreshold,
-            },
-          },
-          orderBy: [
-            { stockQuantity: "asc" },
-            { shop: { name: "asc" } },
-            { nameEn: "asc" },
-          ],
-          select: {
-            id: true,
-            nameEn: true,
-            nameSi: true,
-            sellingUnit: true,
-            stockQuantity: true,
-            lowStockThreshold: true,
-            shop: { select: { name: true } },
-          },
-        }),
+        // Low-stock warnings are off while stock tracking is off.
+        STOCK_TRACKING_ENABLED
+          ? this.prisma.product.findMany({
+              where: {
+                shop: { ownerId },
+                stockQuantity: {
+                  gt: 0,
+                  lte: this.prisma.product.fields.lowStockThreshold,
+                },
+              },
+              orderBy: [
+                { stockQuantity: "asc" },
+                { shop: { name: "asc" } },
+                { nameEn: "asc" },
+              ],
+              select: {
+                id: true,
+                nameEn: true,
+                nameSi: true,
+                sellingUnit: true,
+                stockQuantity: true,
+                lowStockThreshold: true,
+                shop: { select: { name: true } },
+              },
+            })
+          : Promise.resolve([]),
       ]);
 
     return {

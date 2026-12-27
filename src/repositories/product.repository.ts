@@ -17,6 +17,7 @@ import type {
   ProductStockInput,
   ProductUpdateInput,
 } from "@/validations/product";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 const productSelect = {
   itemCode: true,
@@ -199,7 +200,9 @@ export class PrismaProductRepository implements ProductRepository {
   ): Promise<ProductRecord[]> {
     const take = Math.min(filters.pageSize ?? DEFAULT_PRODUCT_PAGE_SIZE, 48);
     const skip = ((filters.page ?? 1) - 1) * take;
-    if (filters.inventoryStatus) {
+    // Inventory filters depend on stock levels, so they are ignored while
+    // stock tracking is off.
+    if (STOCK_TRACKING_ENABLED && filters.inventoryStatus) {
       const ids = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT p.id FROM products p JOIN shops s ON s.id = p."shopId"
         WHERE ${ownerInventoryWhere(ownerId, filters)}
@@ -226,7 +229,7 @@ export class PrismaProductRepository implements ProductRepository {
   }
 
   async countOwned(ownerId: string, filters: ProductFilters): Promise<number> {
-    if (!filters.inventoryStatus)
+    if (!STOCK_TRACKING_ENABLED || !filters.inventoryStatus)
       return this.prisma.product.count({
         where: ownerProductWhere(ownerId, filters),
       });

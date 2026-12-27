@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { translate } from "@/lib/i18n/text";
 import { WeightCartControl } from "@/features/cart/components/weight-cart-control";
+import { stockCovers } from "@/lib/inventory";
 
 export function AddToCartButton({
   product,
@@ -31,7 +32,10 @@ export function AddToCartButton({
   const { items, add, updateQuantity, remove } = useCart();
   const [message, setMessage] = useState<string>();
   const [weightUnit, setWeightUnit] = useState<"kg" | "g">("kg");
-  const outOfStock = product.stockQuantity < firstOrderQuantity(product);
+  const outOfStock = !stockCovers(
+    product.stockQuantity,
+    firstOrderQuantity(product),
+  );
   const copy = getDictionary(locale).storefront;
   const cartItem = items.find((item) => item.id === product.id);
   const quantity = cartItem?.quantity ?? 0;
@@ -114,8 +118,10 @@ export function AddToCartButton({
         }}
         increaseDisabled={
           outOfStock ||
-          stepQuantity(quantity, product.orderingIncrement ?? 1) >
-            product.stockQuantity
+          !stockCovers(
+            product.stockQuantity,
+            stepQuantity(quantity, product.orderingIncrement ?? 1),
+          )
         }
         onIncrease={handleAdd}
       />

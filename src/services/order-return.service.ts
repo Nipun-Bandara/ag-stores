@@ -277,13 +277,11 @@ export async function reviewOrderReturn(
     db.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
-        if (
-          !(await tx.order.findFirst({
-            where: { id: orderId, ...scope },
-            select: { id: true },
-          }))
-        )
-          throw new ReturnError("Order not found.", 404);
+        const order = await tx.order.findFirst({
+          where: { id: orderId, ...scope },
+          select: { id: true, stockReserved: true },
+        });
+        if (!order) throw new ReturnError("Order not found.", 404);
         const record = await tx.orderReturn.findFirst({
           where: { id: returnId, orderId },
           include: {
@@ -307,7 +305,9 @@ export async function reviewOrderReturn(
         } else {
           if (record.status !== "PENDING")
             throw new ReturnError("This return has already been reviewed.");
-          const restock = input.action === "approve" && input.restock;
+          // Only orders whose stock was deducted at checkout can be restocked.
+          const restock =
+            order.stockReserved && input.action === "approve" && input.restock;
           if (restock) {
             const product = await tx.product.findUnique({
               where: { id: record.orderItem.productId },

@@ -117,6 +117,7 @@ export async function savePackedWeight(
       addMinorUnits(subtotal, moneyToMinorUnits(order.deliveryFee.toFixed(2))),
     );
     if (
+      order.stockReserved &&
       !(await transaction.reconcileStock(
         item.productId,
         milliToDecimal(difference),
@@ -147,7 +148,7 @@ export async function savePackedWeight(
       requestedWeight: requested,
       previousPackedWeight: item.packedQuantity?.toString() ?? null,
       newPackedWeight: input.packedQuantity,
-      stockDifference: milliToDecimal(difference),
+      stockDifference: order.stockReserved ? milliToDecimal(difference) : "0",
       oldLineTotal,
       newLineTotal,
       previousSubtotal: order.subtotal.toFixed(2),

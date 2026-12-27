@@ -13,6 +13,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { calculatePricing } from "@/lib/pricing";
 import type { CartQuote } from "@/services/cart.service";
 
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
+
 const product = {
   id: "tea",
   name: "Tea",

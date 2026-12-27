@@ -46,6 +46,7 @@ function order(
     shopId,
     status,
     packingRequired: false,
+    stockReserved: true,
     total: new Prisma.Decimal("200.00"),
     shop: {
       ownerId,
@@ -158,6 +159,22 @@ describe("order status service", () => {
       status: OrderStatus.CONFIRMED,
       changedAt: "2026-09-28T12:00:00.000Z",
     });
+  });
+
+  it("restores no stock for an order whose checkout took none", async () => {
+    const record = { ...order(), stockReserved: false };
+    const { repository, transaction } = repositoryFor(record);
+
+    await transitionOrderStatus(
+      user(customerId, UserRole.CUSTOMER),
+      orderId,
+      OrderStatus.CANCELLED,
+      "Ordered by mistake",
+      repository,
+    );
+
+    expect(transaction.updateStatus).toHaveBeenCalled();
+    expect(transaction.restoreStock).not.toHaveBeenCalled();
   });
 
   it("stores customer cancellation details and restores reserved stock", async () => {

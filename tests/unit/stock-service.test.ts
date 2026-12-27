@@ -4,6 +4,12 @@ import type { AuthenticatedUser } from "@/types/auth";
 import { getStockPage } from "@/services/stock.service";
 import { getNavItemsForRole } from "@/lib/navigation";
 
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
+
 const user = (role: AuthenticatedUser["role"]) =>
   ({ id: "owner", role }) as AuthenticatedUser;
 function database() {

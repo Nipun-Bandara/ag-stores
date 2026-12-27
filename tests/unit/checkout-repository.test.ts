@@ -7,6 +7,7 @@ import {
   PrismaCheckoutRepository,
   type CheckoutOrderData,
 } from "@/repositories/checkout.repository";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 const data: CheckoutOrderData = {
   customerId: "customer-id",
@@ -70,6 +71,7 @@ describe("checkout order creation", () => {
         estimatedSubtotal: data.subtotal,
         estimatedTotal: data.total,
         packingRequired: false,
+        stockReserved: STOCK_TRACKING_ENABLED,
         items: { create: data.items },
       },
       select: { id: true },

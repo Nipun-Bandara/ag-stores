@@ -161,9 +161,11 @@ export async function transitionOrderStatus(
     }
 
     if (
-      nextStatus === OrderStatus.CANCELLED ||
-      nextStatus === OrderStatus.REJECTED
+      order.stockReserved &&
+      (nextStatus === OrderStatus.CANCELLED ||
+        nextStatus === OrderStatus.REJECTED)
     ) {
+      // Give back only stock that checkout actually deducted for this order.
       await transaction.restoreStock(order.items);
     }
 

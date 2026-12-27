@@ -1,5 +1,6 @@
 import { mobileForTestAccount } from "./helpers/accounts";
 import { expect, test } from "@playwright/test";
+import { STOCK_TRACKING_ENABLED } from "../../src/lib/inventory";
 
 test("owner dashboard displays useful shop summary cards", async ({ page }) => {
   await page.goto("/auth");
@@ -21,14 +22,15 @@ test("owner dashboard displays useful shop summary cards", async ({ page }) => {
     "Out for delivery",
     "Delivered today",
     "Today's revenue",
-    "Low-stock products",
+    ...(STOCK_TRACKING_ENABLED ? ["Low-stock products"] : []),
   ]) {
     await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
   }
   await expect(
     page.getByTestId("owner-dashboard-metric-revenue-today"),
   ).toContainText(/^Today's revenueLKR \d+\.\d{2}$/);
-  await expect(
-    page.getByRole("heading", { name: "Low-stock products" }),
-  ).toBeVisible();
+  // Low-stock warnings exist only while stock tracking is on.
+  const lowStock = page.getByRole("heading", { name: "Low-stock products" });
+  if (STOCK_TRACKING_ENABLED) await expect(lowStock).toBeVisible();
+  else await expect(lowStock).toHaveCount(0);
 });

@@ -6,6 +6,7 @@ import {
   productPageInfo,
   type ProductPageRequest,
 } from "@/lib/product-pagination";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 export async function getStockPage(
   user: AuthenticatedUser,
@@ -77,8 +78,9 @@ export async function getStockPage(
         lowStockThreshold: threshold,
         minimumOrderQuantity: Number(row.minimumOrderQuantity),
         orderingIncrement: Number(row.orderingIncrement),
-        inventoryStatus:
-          stock < minimum
+        inventoryStatus: !STOCK_TRACKING_ENABLED
+          ? "AVAILABLE"
+          : stock < minimum
             ? "OUT_OF_STOCK"
             : stock <= threshold
               ? "LOW_STOCK"
