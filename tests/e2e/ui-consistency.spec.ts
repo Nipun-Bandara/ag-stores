@@ -152,6 +152,7 @@ for (const [role, routes] of Object.entries({
         });
         const staff = await db.user.create({
           data: {
+            preferredLanguage: "EN",
             phone: identifier,
             firstName: "Test",
             lastName: "Staff",

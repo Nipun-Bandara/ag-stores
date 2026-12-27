@@ -30,6 +30,7 @@ let firstOrderId = "";
 let secondOrderId = "";
 
 async function signIn(page: Page, email: string) {
+  // Unprefixed, so later pages follow the locale cookie set below.
   await page.goto("/auth");
   await page
     .locator("#login-identifier")
@@ -40,6 +41,12 @@ async function signIn(page: Page, email: string) {
     .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/delivery$/);
+  // The seeded rider's saved language is Sinhala; these checks read English.
+  await page
+    .context()
+    .addCookies([
+      { name: "ag_stores_locale", value: "en", url: "http://127.0.0.1:3100" },
+    ]);
 }
 
 test.describe.serial("active delivery batch", () => {
@@ -53,6 +60,7 @@ test.describe.serial("active delivery batch", () => {
     const [customer, otherRider] = await Promise.all([
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: "Batch E2E",
           lastName: "Customer",
           name: "Batch E2E Customer",
@@ -64,6 +72,7 @@ test.describe.serial("active delivery batch", () => {
       }),
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: "Other Batch E2E",
           lastName: "Rider",
           assignedShopId: shopId,
@@ -153,8 +162,15 @@ test.describe.serial("active delivery batch", () => {
 
   test("rider cannot open another rider's batch", async ({ page }) => {
     await signIn(page, "delivery@agstores.local");
-    const response = await page.goto(`/delivery/batches/${foreignBatchId}`);
-    expect(response?.status()).toBe(404);
+    await page.goto(`/delivery/batches/${foreignBatchId}`);
+    // The page streams before the batch lookup ends, so Next.js answers 200
+    // with its not-found page and a noindex tag rather than a 404 status.
+    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    await expect(page.getByText(foreignBatchId)).toHaveCount(0);
   });
 
   test("rider reorders, starts, and finishes every delivery", async ({
@@ -171,15 +187,20 @@ test.describe.serial("active delivery batch", () => {
     await expect(
       markers.getByText("Shop", { exact: false }).first(),
     ).toBeVisible();
-    await expect(markers.getByText("Stop 1 · E2E delivery home")).toBeVisible();
-    await expect(markers.getByText("Stop 2 · E2E delivery home")).toBeVisible();
-    await expect(page.getByText(/Map preview is disabled/)).toBeVisible();
+    await expect(markers.getByText("Stop 1 · Batch E2E")).toBeVisible();
+    await expect(markers.getByText("Stop 2 · Batch E2E")).toBeVisible();
+    // The map image shows when a map token is configured, else a notice.
+    await expect(
+      page
+        .getByRole("img", {
+          name: "Map showing the shop and numbered delivery stops",
+        })
+        .or(page.getByText(/Map preview is disabled/)),
+    ).toBeVisible();
 
     await page.getByLabel(`Move order ${secondOrderId} up`).click();
     await page.getByRole("button", { name: "Save sequence" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Delivery sequence saved",
-    );
+    await expect(page.getByText(/Delivery sequence saved/)).toBeVisible();
     const reordered = await prisma.deliveryBatchOrder.findMany({
       where: { batchId },
       orderBy: { sequence: "asc" },
@@ -190,7 +211,7 @@ test.describe.serial("active delivery batch", () => {
     ]);
 
     await page.getByRole("button", { name: "Start delivery" }).click();
-    await expect(page.getByText("IN PROGRESS", { exact: true })).toBeVisible();
+    await expect(page.getByText("In progress", { exact: true })).toBeVisible();
     expect(
       await prisma.order.count({
         where: {
@@ -201,15 +222,17 @@ test.describe.serial("active delivery batch", () => {
     ).toBe(2);
 
     await page.getByRole("button", { name: "Mark delivered" }).first().click();
-    await expect(page.getByText("Delivered", { exact: true })).toBeVisible();
-    await expect(page.getByText("IN PROGRESS", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Delivered", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText("In progress", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Mark failed" }).click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Mark failed", exact: true })
       .click();
-    await expect(page.getByText("COMPLETED", { exact: true })).toBeVisible();
+    await expect(page.getByText("Completed", { exact: true })).toBeVisible();
     const batch = await prisma.deliveryBatch.findUniqueOrThrow({
       where: { id: batchId },
     });

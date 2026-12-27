@@ -29,6 +29,12 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { hashSessionToken } from "@/lib/auth/session-token";
 import { cleanupProductPhotos } from "@/services/product-photo-cleanup.service";
 
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
+
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = databaseUrl ? describe : describe.skip;
 const password = "ChangeMe123!";

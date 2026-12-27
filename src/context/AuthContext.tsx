@@ -96,11 +96,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const requested = safeAuthReturnTo(returnTo);
     const currentLocale = pathname.split("/")[1];
     const requestedLocale = requested?.split("/")[1];
-    const locale = isLocale(requestedLocale)
-      ? requestedLocale
-      : isLocale(currentLocale)
-        ? currentLocale
-        : localeFromPreference(payload.data.preferredLanguage);
+    // The saved language wins over the sign-in page's; the login response
+    // has already set the locale cookie to it.
+    const locale = localeFromPreference(payload.data.preferredLanguage);
     const localized = isLocale(requestedLocale) || isLocale(currentLocale);
     const target =
       requested &&

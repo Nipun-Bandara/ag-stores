@@ -112,6 +112,7 @@ function toDetailView(order: OwnerOrderDetailRecord) {
     packingRequired: order.packingRequired,
     packingVersion: order.packingVersion,
     packingFinalizedAt: order.packingFinalizedAt?.toISOString() ?? null,
+    stockReserved: order.stockReserved,
     weightDifferenceAllowancePct:
       order.shop.weightDifferenceAllowancePct.toFixed(2),
     customerNote: order.customerNote,

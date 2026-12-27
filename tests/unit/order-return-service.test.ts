@@ -41,7 +41,9 @@ function database() {
     $queryRaw: vi.fn().mockResolvedValue([]),
     order: {
       findFirst: vi.fn().mockResolvedValue({
+        id: "order",
         status: "DELIVERED",
+        stockReserved: true,
         items: [
           {
             id: itemId,
@@ -206,6 +208,27 @@ describe("order return workflow", () => {
           restock: true,
           reviewedById: owner.id,
         }),
+      }),
+    );
+  });
+  it("does not restock an order whose checkout took no stock", async () => {
+    const { db, tx } = database();
+    tx.order.findFirst.mockResolvedValue({
+      id: "order",
+      status: "DELIVERED",
+      stockReserved: false,
+    });
+    await reviewOrderReturn(
+      owner,
+      orderId,
+      requestId,
+      { action: "approve", restock: true },
+      db,
+    );
+    expect(tx.product.update).not.toHaveBeenCalled();
+    expect(tx.orderReturn.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "APPROVED", restock: false }),
       }),
     );
   });

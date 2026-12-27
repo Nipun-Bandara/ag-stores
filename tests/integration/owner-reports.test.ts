@@ -3,11 +3,17 @@
 import { randomUUID } from "node:crypto";
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { OrderStatus, PrismaClient, UserRole } from "@/generated/prisma/client";
 import { getOwnerReports } from "@/services/owner-report.service";
 import type { AuthenticatedUser } from "@/types/auth";
+
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = databaseUrl ? describe : describe.skip;

@@ -14,12 +14,15 @@ async function signIn(page: Page, email: string, expectedPath: string) {
     .fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`${expectedPath}$`));
+  // Sign-in follows each account's saved language, and the seeded rider's is
+  // Sinhala; these checks read English labels.
+  await page.goto(`/en${expectedPath}`);
 }
 
 test.describe.serial("role-based page authorization", () => {
   test("every role has the shared My profile page", async ({ page }) => {
     for (const [email, path] of [
-      ["customer@agstores.local", "/account"],
+      ["customer@agstores.local", "/home"],
       ["owner@agstores.local", "/owner"],
       ["delivery@agstores.local", "/delivery"],
       ["admin@agstores.local", "/admin"],
@@ -58,7 +61,8 @@ test.describe.serial("role-based page authorization", () => {
   });
 
   test("customer accesses account but not owner or admin", async ({ page }) => {
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
+    await page.goto("/account");
     await expect(
       page.getByRole("heading", { name: "Your account" }),
     ).toBeVisible();

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   cartReducer,
@@ -6,6 +6,12 @@ import {
   getCartSubtotal,
   type CartProduct,
 } from "@/features/cart/cart-state";
+
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
 
 const product: CartProduct = {
   id: "44f5bfe2-22ca-46a3-943b-3b01ed7cf1c2",

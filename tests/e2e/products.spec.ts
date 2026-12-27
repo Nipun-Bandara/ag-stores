@@ -1,5 +1,6 @@
 import { mobileForTestAccount } from "./helpers/accounts";
 import { expect, test } from "@playwright/test";
+import { STOCK_TRACKING_ENABLED } from "../../src/lib/inventory";
 
 test("shop owner creates, views, edits, stocks, and disables a product", async ({
   page,
@@ -23,8 +24,8 @@ test("shop owner creates, views, edits, stocks, and disables a product", async (
   await page.getByRole("link", { name: "Add product" }).click();
   await expect(page).toHaveURL(/\/owner\/products\/new$/);
 
-  await page.getByRole("combobox", { name: "Shop" }).click();
-  await page.getByRole("option", { name: "Colombo Fresh Market" }).click();
+  // The seeded owner has one shop, so the form picks it without a Shop field.
+  await expect(page.getByRole("combobox", { name: "Shop" })).toHaveCount(0);
   await page.getByRole("combobox", { name: "Category" }).click();
   await page.getByRole("option", { name: "Groceries" }).click();
   await page.getByLabel("English name").fill(originalName);
@@ -66,12 +67,23 @@ test("shop owner creates, views, edits, stocks, and disables a product", async (
   await expect(
     product.getByRole("spinbutton", { name: "Stock (units)" }),
   ).toHaveValue("15");
-  await expect(product.getByTestId("inventory-status")).toHaveText("Low stock");
-
-  await page.getByRole("combobox", { name: "Inventory" }).click();
-  await page.getByRole("option", { name: "Low stock" }).click();
-  await expect(page).toHaveURL(/inventoryStatus=LOW_STOCK/);
-  await expect(product).toBeVisible();
+  // Stock levels are labelled and filterable only while stock tracking is on.
+  if (STOCK_TRACKING_ENABLED) {
+    await expect(product.getByTestId("inventory-status")).toHaveText(
+      "Low stock",
+    );
+    await page.getByRole("combobox", { name: "Inventory" }).click();
+    await page.getByRole("option", { name: "Low stock" }).click();
+    await expect(page).toHaveURL(/inventoryStatus=LOW_STOCK/);
+    await expect(product).toBeVisible();
+  } else {
+    await expect(product.getByTestId("inventory-status")).toHaveText(
+      "In stock",
+    );
+    await expect(page.getByRole("combobox", { name: "Inventory" })).toHaveCount(
+      0,
+    );
+  }
 
   await product
     .getByRole("button", { name: `Mark unavailable ${updatedName}` })

@@ -32,7 +32,8 @@ async function signIn(
   secret: string,
   destination: string,
 ) {
-  await page.goto("/auth");
+  // English route: a test may have cleared the English locale cookie.
+  await page.goto("/en/auth");
   await page
     .locator("#login-identifier")
     .fill(await mobileForTestAccount(identifier));
@@ -50,6 +51,7 @@ test.describe.serial("owner reports", () => {
     const [owner, customer] = await Promise.all([
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: "E2E Reporting",
           lastName: "Owner",
           phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
@@ -61,6 +63,7 @@ test.describe.serial("owner reports", () => {
       }),
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: "E2E Reporting",
           lastName: "Customer",
           phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
@@ -151,7 +154,7 @@ test.describe.serial("owner reports", () => {
 
   test("customer cannot access owner reports", async ({ page }) => {
     await page.context().clearCookies();
-    await signIn(page, "customer@agstores.local", "ChangeMe123!", "/account");
+    await signIn(page, "customer@agstores.local", "ChangeMe123!", "/home");
     await page.goto("/owner/reports");
     await expect(page).toHaveURL(/\/forbidden$/);
   });

@@ -65,6 +65,7 @@ test.describe.serial("customer order history and tracking", () => {
 
     const otherCustomer = await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         firstName: "Private Order",
         lastName: "Customer",
         phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,

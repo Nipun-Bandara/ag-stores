@@ -30,6 +30,7 @@ test.describe.serial("notification center", () => {
     });
     const customer = await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         firstName: "Notification E2E",
         lastName: "Customer",
         phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
@@ -106,9 +107,10 @@ test.describe.serial("notification center", () => {
       .getByLabel("Password", { exact: true })
       .fill("ChangeMe123!");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/products$/);
+    await expect(page).toHaveURL(/\/home$/);
     await expect(
-      page.getByRole("link", { name: "Notifications (2)" }),
+      // The sidebar link has no count; the page below shows "2 unread".
+      page.getByRole("link", { name: "Notifications", exact: true }),
     ).toBeVisible();
 
     await page.goto("/notifications");

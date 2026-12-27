@@ -22,6 +22,7 @@ import type {
   ProductStockInput,
   ProductUpdateInput,
 } from "@/validations/product";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 type ProductErrorCode =
   | "OWNER_ONLY"
@@ -84,8 +85,9 @@ function assertOwner(user: AuthenticatedUser): void {
 }
 
 function toProductView(product: ProductRecord): ProductView {
-  const inventoryStatus =
-    Number(product.stockQuantity) < firstOrderQuantity(product)
+  const inventoryStatus = !STOCK_TRACKING_ENABLED
+    ? "AVAILABLE"
+    : Number(product.stockQuantity) < firstOrderQuantity(product)
       ? "OUT_OF_STOCK"
       : Number(product.stockQuantity) <= Number(product.lowStockThreshold)
         ? "LOW_STOCK"

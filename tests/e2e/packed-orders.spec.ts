@@ -39,6 +39,7 @@ test.beforeAll(async () => {
   customerId = (
     await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         name: "Packing customer",
         firstName: "Packing",
         lastName: "Customer",

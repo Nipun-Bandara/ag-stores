@@ -56,6 +56,10 @@ export default defineConfig({
     env: {
       DATABASE_URL: e2eDatabaseUrl,
       NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${port}`,
+      // The suite signs in from one address far more often than the
+      // production limits allow in 15 minutes.
+      AUTH_RATE_LIMIT_MAX_ATTEMPTS: "1000",
+      AUTH_RATE_LIMIT_MAX_ATTEMPTS_PER_IP: "5000",
     },
   },
 });

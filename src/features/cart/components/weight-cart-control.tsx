@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { translate } from "@/lib/i18n/text";
 import type { Locale } from "@/lib/i18n/config";
+import { stockCovers, weightMax } from "@/lib/inventory";
 
 export function WeightCartControl({
   product,
@@ -41,7 +42,7 @@ export function WeightCartControl({
   );
   const [invalid, setInvalid] = useState(false);
   const minimum = firstOrderQuantity(product);
-  const outOfStock = product.stockQuantity < minimum;
+  const outOfStock = !stockCovers(product.stockQuantity, minimum);
   const errorId = `weight-error-${product.id}`;
   const t = (text: string, params?: Record<string, string | number>) =>
     translate(locale, text, params);
@@ -54,7 +55,10 @@ export function WeightCartControl({
       setInvalid(true);
       return;
     }
-    if (!quantityValid(weight, product) || weight > product.stockQuantity) {
+    if (
+      !quantityValid(weight, product) ||
+      !stockCovers(product.stockQuantity, weight)
+    ) {
       setInvalid(true);
       return;
     }
@@ -80,7 +84,7 @@ export function WeightCartControl({
           aria-invalid={invalid}
           aria-describedby={invalid ? errorId : undefined}
           min={displayWeight(minimum, unit)}
-          max={displayWeight(product.stockQuantity, unit)}
+          max={weightMax(product.stockQuantity, unit)}
           step={unit === "kg" ? "0.001" : "1"}
           placeholder={displayWeight(minimum, unit)}
           value={draft}
@@ -170,7 +174,7 @@ export function WeightCartControl({
               : "Enter a whole number of grams from {minimum} g to {maximum} g.",
             {
               minimum: displayWeight(minimum, unit),
-              maximum: displayWeight(product.stockQuantity, unit),
+              maximum: weightMax(product.stockQuantity, unit),
             },
           )}
         </p>

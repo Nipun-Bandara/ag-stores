@@ -11,6 +11,7 @@ export const receiptOrder: ReceiptOrder = {
   packingRequired: true,
   packingVersion: 1,
   packingFinalizedAt: "2026-11-05T10:00:00Z",
+  stockReserved: true,
   weightDifferenceAllowancePct: "10.00",
   customerNote: null,
   cancelledAt: null,

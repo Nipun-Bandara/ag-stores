@@ -54,6 +54,7 @@ test.describe.serial("customer order cancellation", () => {
     });
     const otherCustomer = await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         firstName: "Cancellation Private",
         lastName: "Customer",
         phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
@@ -206,7 +207,7 @@ test.describe.serial("customer order cancellation", () => {
   test("customer cancels a placed order with an optional reason", async ({
     page,
   }) => {
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
     await page.goto(`/account/orders/${placedOrderId}`);
     await page
       .getByLabel("Cancellation reason (optional)")
@@ -232,7 +233,7 @@ test.describe.serial("customer order cancellation", () => {
   test("server rejects ineligible and another customer's orders", async ({
     page,
   }) => {
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
     for (const orderId of [
       confirmedOrderId,
       preparingOrderId,

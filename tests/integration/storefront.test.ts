@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PrismaClient } from "@/generated/prisma/client";
 import {
@@ -9,7 +9,14 @@ import {
   getStorefrontProduct,
   listStorefrontCategories,
   listStorefrontProducts,
+  listTopProductsByCategory,
 } from "@/services/storefront.service";
+
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = databaseUrl ? describe : describe.skip;
@@ -105,6 +112,23 @@ describeWithDatabase("customer storefront queries", () => {
     expect(products.every(({ categoryId }) => categoryId === groceriesId)).toBe(
       true,
     );
+  });
+
+  it("loads each home page row in one query, in category page order", async () => {
+    const categoryPage = await listStorefrontProducts({
+      categoryId: groceriesId,
+      limit: 2,
+    });
+    const rows = await listTopProductsByCategory(
+      [groceriesId, inactiveCategoryId],
+      2,
+    );
+
+    expect(rows.get(groceriesId)?.map(({ id }) => id)).toEqual(
+      categoryPage.map(({ id }) => id),
+    );
+    expect(rows.has(inactiveCategoryId)).toBe(false);
+    await expect(listTopProductsByCategory([], 2)).resolves.toEqual(new Map());
   });
 
   it("returns visible product details and hides excluded products", async () => {

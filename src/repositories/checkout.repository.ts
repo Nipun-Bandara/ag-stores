@@ -11,6 +11,7 @@ import {
 import { withSerializableRetry } from "@/lib/db-transaction";
 import { createNotifications } from "@/repositories/notification-write.repository";
 import type { NotificationCreateRecord } from "@/services/order-notification.service";
+import { STOCK_TRACKING_ENABLED } from "@/lib/inventory";
 
 const reservedProductSelect = {
   id: true,
@@ -184,6 +185,14 @@ class PrismaCheckoutTransaction implements CheckoutTransaction {
       throw new SellingSetupError(
         "Quantity does not meet the product minimum or increment.",
       );
+    if (!STOCK_TRACKING_ENABLED) {
+      // Stock tracking is off: sell any available product and keep its stock
+      // level untouched. The row lock above still serialises concurrent orders.
+      return product?.isAvailable &&
+        product.category.status === CatalogStatus.ACTIVE
+        ? product
+        : null;
+    }
     const updated = await this.prisma.product.updateMany({
       where: {
         id: productId,
@@ -217,6 +226,7 @@ class PrismaCheckoutTransaction implements CheckoutTransaction {
       data: {
         customerId: data.customerId,
         idempotencyKey: data.idempotencyKey ?? null,
+        stockReserved: STOCK_TRACKING_ENABLED,
         shopId: data.shopId,
         deliveryAddressId: data.deliveryAddressId,
         subtotal: data.subtotal,

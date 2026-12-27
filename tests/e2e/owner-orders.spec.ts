@@ -1,3 +1,4 @@
+import { pinCurrentLocation } from "./helpers/location";
 import { updateOwnerOrderStatus } from "./helpers/order-status";
 import {
   mobileForTestAccount,
@@ -13,7 +14,8 @@ let workflowOrderId: string;
 let rejectedOrderId: string;
 
 async function signIn(page: Page, email: string, expectedPath: string) {
-  await page.goto("/auth");
+  // English route: a test may have cleared the English locale cookie.
+  await page.goto("/en/auth");
   await page
     .locator("#login-identifier")
     .fill(await mobileForTestAccount(email));
@@ -60,18 +62,14 @@ test.describe.serial("owner order management", () => {
       .locator("form:visible")
       .getByRole("button", { name: "Register", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/products$/);
+    await expect(page).toHaveURL(/\/home$/);
 
     await page.goto("/account/addresses");
     await page.getByLabel("Label").fill("Owner Order E2E");
     await page
       .getByLabel("Address", { exact: true })
       .fill("70 Owner Order Lane");
-    await page.context().grantPermissions(["geolocation"]);
-    await page
-      .context()
-      .setGeolocation({ latitude: 6.927079, longitude: 79.861244 });
-    await page.getByRole("button", { name: "Use my current location" }).click();
+    await pinCurrentLocation(page, 6.927079, 79.861244);
     await page.getByRole("button", { name: "Add address" }).click();
 
     workflowOrderId = await placeOrder(page);
@@ -118,7 +116,7 @@ test.describe.serial("owner order management", () => {
 
   test("customer cannot access owner pages or APIs", async ({ page }) => {
     await page.context().clearCookies();
-    await page.goto("/auth");
+    await page.goto("/en/auth");
     await page
       .locator("#login-identifier")
       .fill(await mobileForTestAccount(customerEmail));
@@ -127,7 +125,7 @@ test.describe.serial("owner order management", () => {
       .getByLabel("Password", { exact: true })
       .fill("SecurePassword123!");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/products$/);
+    await expect(page).toHaveURL(/\/home$/);
 
     const apiStatus = await page.evaluate(async () =>
       fetch("/api/owner/orders").then((response) => response.status),

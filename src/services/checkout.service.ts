@@ -22,6 +22,7 @@ import { calculateDistance } from "@/services/geographic-distance.service";
 import { buildOrderNotifications } from "@/services/order-notification.service";
 import type { AuthenticatedUser } from "@/types/auth";
 import type { CheckoutInput } from "@/validations/checkout";
+import { STOCK_TRACKING_ENABLED, UNTRACKED_LINE_LIMIT } from "@/lib/inventory";
 
 type CheckoutErrorCode =
   | "CUSTOMER_ONLY"
@@ -171,6 +172,14 @@ function placeOrder(
       left.productId.localeCompare(right.productId),
     );
     for (const item of sortedItems) {
+      // With tracking on, reserving checks quantity against stock instead.
+      if (!STOCK_TRACKING_ENABLED && item.quantity > UNTRACKED_LINE_LIMIT) {
+        throw new CheckoutError(
+          "INVALID_QUANTITY",
+          `You can order at most ${UNTRACKED_LINE_LIMIT} of one product at a time.`,
+          409,
+        );
+      }
       const product = await transaction.reserveProduct(
         item.productId,
         item.quantity,
@@ -180,7 +189,7 @@ function placeOrder(
         if (
           !current ||
           !current.isAvailable ||
-          Number(current.stockQuantity) === 0 ||
+          (STOCK_TRACKING_ENABLED && Number(current.stockQuantity) === 0) ||
           !current.shop.isActive ||
           current.category.status !== CatalogStatus.ACTIVE
         ) {

@@ -1,8 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ProductCard } from "@/features/storefront/components/product-card";
 import { cartStore } from "@/features/cart/cart-store";
 import type { StorefrontProductView } from "@/services/storefront.service";
+
+// These tests cover the stock-checked behaviour, so they run with stock
+// tracking on whatever STOCK_TRACKING_ENABLED in src/lib/inventory.ts says.
+vi.mock("@/lib/inventory", async () =>
+  (await import("@/lib/inventory-rules")).inventoryRules(true),
+);
 const product: StorefrontProductView = {
   id: "tea",
   shopId: "shop",

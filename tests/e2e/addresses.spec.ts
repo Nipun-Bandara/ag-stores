@@ -1,3 +1,4 @@
+import { pinCurrentLocation } from "./helpers/location";
 import { fillAccountNames, randomTestMobile } from "./helpers/accounts";
 import { expect, test } from "@playwright/test";
 
@@ -18,7 +19,7 @@ test("customer creates, edits, defaults, and deletes delivery addresses", async 
     .locator("form:visible")
     .getByRole("button", { name: "Register", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/products$/);
+  await expect(page).toHaveURL(/\/home$/);
 
   await page.getByRole("link", { name: "Addresses", exact: true }).click();
   await expect(
@@ -27,8 +28,7 @@ test("customer creates, edits, defaults, and deletes delivery addresses", async 
 
   await page.getByLabel("Label").fill("Home");
   await page.getByLabel("Address", { exact: true }).fill("1 Main Street");
-  await page.getByLabel("Latitude").fill("6.927079");
-  await page.getByLabel("Longitude").fill("79.861244");
+  await pinCurrentLocation(page, 6.927079, 79.861244);
   await page.getByRole("button", { name: "Add address" }).click();
 
   const home = page.getByRole("article").filter({ hasText: "Home" });
@@ -36,8 +36,7 @@ test("customer creates, edits, defaults, and deletes delivery addresses", async 
 
   await page.getByLabel("Label").fill("Office");
   await page.getByLabel("Address", { exact: true }).fill("2 Work Road");
-  await page.getByLabel("Latitude").fill("6.901234");
-  await page.getByLabel("Longitude").fill("79.876543");
+  await pinCurrentLocation(page, 6.901234, 79.876543);
   await page.getByRole("button", { name: "Add address" }).click();
 
   const office = page.getByRole("article").filter({ hasText: "Office" });
