@@ -24,8 +24,8 @@ test("shop owner creates, views, edits, stocks, and disables a product", async (
   await page.getByRole("link", { name: "Add product" }).click();
   await expect(page).toHaveURL(/\/owner\/products\/new$/);
 
-  await page.getByRole("combobox", { name: "Shop" }).click();
-  await page.getByRole("option", { name: "Colombo Fresh Market" }).click();
+  // The seeded owner has one shop, so the form picks it without a Shop field.
+  await expect(page.getByRole("combobox", { name: "Shop" })).toHaveCount(0);
   await page.getByRole("combobox", { name: "Category" }).click();
   await page.getByRole("option", { name: "Groceries" }).click();
   await page.getByLabel("English name").fill(originalName);

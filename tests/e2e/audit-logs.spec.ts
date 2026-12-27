@@ -19,7 +19,8 @@ let shopName = "";
 let administratorName = "";
 
 async function signIn(page: Page, email: string, destination: string) {
-  await page.goto("/auth");
+  // English route: a test may have cleared the English locale cookie.
+  await page.goto("/en/auth");
   await page
     .locator("#login-identifier")
     .fill(await mobileForTestAccount(email));
@@ -88,7 +89,7 @@ test.describe.serial("admin audit logs", () => {
 
   test("customer cannot access audit records", async ({ page }) => {
     await page.context().clearCookies();
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
     await page.goto("/admin/audit-logs");
     await expect(page).toHaveURL(/\/forbidden$/);
   });

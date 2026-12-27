@@ -1,5 +1,6 @@
 import { mobileForTestAccount } from "./helpers/accounts";
 import { expect, test } from "@playwright/test";
+import { STOCK_TRACKING_ENABLED } from "../../src/lib/inventory";
 
 test("customer manages a cart and continues to checkout", async ({ page }) => {
   test.setTimeout(90_000);
@@ -81,7 +82,10 @@ test("customer manages a cart and continues to checkout", async ({ page }) => {
   await expect(page.getByText("Your cart is empty")).toBeVisible();
 });
 
-test("zero-stock products cannot be added", async ({ page }) => {
+// With stock tracking off, products are sold whatever their stock level.
+test(`zero-stock products ${STOCK_TRACKING_ENABLED ? "cannot" : "can"} be added`, async ({
+  page,
+}) => {
   await page.goto("/auth");
   await page
     .locator("#login-identifier")
@@ -96,7 +100,7 @@ test("zero-stock products cannot be added", async ({ page }) => {
   const product = page
     .getByTestId("product-card")
     .filter({ hasText: "Coconut Milk" });
-  await expect(
-    product.getByRole("button", { name: "Add Coconut Milk to cart" }),
-  ).toBeDisabled();
+  const add = product.getByRole("button", { name: "Add Coconut Milk to cart" });
+  if (STOCK_TRACKING_ENABLED) await expect(add).toBeDisabled();
+  else await expect(add).toBeEnabled();
 });

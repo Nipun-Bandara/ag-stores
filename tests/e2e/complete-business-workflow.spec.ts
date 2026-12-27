@@ -1,3 +1,4 @@
+import { pinCurrentLocation } from "./helpers/location";
 import { updateOwnerOrderStatus } from "./helpers/order-status";
 import {
   mobileForTestAccount,
@@ -61,7 +62,8 @@ async function signIn(
   accountPassword = password,
 ) {
   await page.context().clearCookies();
-  await page.goto("/auth");
+  // Clearing cookies drops the English locale cookie too.
+  await page.goto("/en/auth");
   await page
     .locator("#login-identifier")
     .fill(await mobileForTestAccount(email));
@@ -103,6 +105,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     const [owner, rider, otherRider] = await Promise.all([
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: `Workflow Owner ${shortSuffix}`
             .split(/\s+/)
             .slice(0, -1)
@@ -117,6 +120,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
       }),
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: `Workflow Rider ${shortSuffix}`
             .split(/\s+/)
             .slice(0, -1)
@@ -131,6 +135,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
       }),
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: `Workflow Other Rider ${shortSuffix}`
             .split(/\s+/)
             .slice(0, -1)
@@ -297,11 +302,11 @@ test.describe.serial("complete retail order and delivery workflow", () => {
       .locator("form:visible")
       .getByRole("button", { name: "Register", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/products$/);
+    await expect(page).toHaveURL(/\/home$/);
     await page.locator('[data-slot="sidebar-footer"] button').click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
 
-    await signIn(page, customerEmail, "/account");
+    await signIn(page, customerEmail, "/home");
     const customer = await prisma.user.findUniqueOrThrow({
       where: { email: customerEmail },
     });
@@ -312,9 +317,10 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     await page
       .getByLabel("Address", { exact: true })
       .fill("101 Workflow Customer Lane, Colombo");
-    await page.getByLabel("Latitude").fill("6.927100");
-    await page.getByLabel("Longitude").fill("79.861300");
-    await page.getByLabel("Use as default address").check();
+    await pinCurrentLocation(page, 6.9271, 79.8613);
+    await page
+      .getByRole("checkbox", { name: "Use as default address" })
+      .check();
     await page.getByRole("button", { name: "Add address" }).click();
     await expect(page.getByText("101 Workflow Customer Lane")).toBeVisible();
     addressId = (
@@ -325,6 +331,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
 
     await page.goto("/products");
     await page.getByLabel("Search products").fill(mainProductName);
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect
       .poll(() => new URL(page.url()).searchParams.get("search"))
       .toBe(mainProductName);
@@ -335,11 +342,13 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     await productCard
       .getByRole("link", { name: mainProductName, exact: true })
       .click();
+    // Product details open in a dialog over the catalogue.
     await expect(
-      page.getByRole("heading", { level: 1, name: mainProductName }),
+      page.getByRole("dialog", { name: mainProductName }),
     ).toBeVisible();
     await page.goto("/products");
     await page.getByLabel("Search products").fill(mainProductName);
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect
       .poll(() => new URL(page.url()).searchParams.get("search"))
       .toBe(mainProductName);
@@ -352,7 +361,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     await page.goto("/cart");
     await expect(page.getByText(mainProductName)).toBeVisible();
     await page.getByRole("link", { name: "Proceed to checkout" }).click();
-    await page.getByLabel("Workflow Home").check();
+    await page.getByRole("radio", { name: "Workflow Home" }).check();
     await expect(page.getByTestId("checkout-subtotal")).toHaveText(
       "LKR 123.00",
     );
@@ -394,21 +403,21 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     await signIn(page, riderEmail, "/delivery");
     await page.goto("/delivery/orders");
     await expect(page.getByText(mainOrderId, { exact: true })).toBeVisible();
-    await page.getByLabel(`Select order ${mainOrderId}`).check();
+    await page
+      .getByRole("checkbox", { name: `Select order ${mainOrderId}` })
+      .check();
     await page.getByRole("button", { name: "Create delivery batch" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "created with 1 order",
-    );
+    await expect(page.getByText(/created with 1 order\./)).toBeVisible();
     const assignment = await prisma.deliveryBatchOrder.findUniqueOrThrow({
       where: { orderId: mainOrderId },
     });
     await page.goto(`/delivery/batches/${assignment.batchId}`);
     await page.getByRole("button", { name: "Start delivery" }).click();
-    await expect(page.getByText("IN PROGRESS", { exact: true })).toBeVisible();
+    await expect(page.getByText("In progress", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Mark delivered" }).click();
-    await expect(page.getByText("COMPLETED", { exact: true })).toBeVisible();
+    await expect(page.getByText("Completed", { exact: true })).toBeVisible();
 
-    await signIn(page, customerEmail, "/account");
+    await signIn(page, customerEmail, "/home");
     await page.goto(`/account/orders/${mainOrderId}`);
     await expect(page.getByTestId("customer-order-status")).toHaveText(
       "Delivered",
@@ -426,7 +435,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     page,
   }) => {
     await page.context().clearCookies();
-    await page.goto("/auth");
+    await page.goto("/en/auth");
     await page
       .locator("#login-identifier")
       .fill(await mobileForTestAccount(customerEmail));
@@ -440,7 +449,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     ).toBeVisible();
     await expect(page).toHaveURL(/\/auth$/);
 
-    await signIn(page, customerEmail, "/account");
+    await signIn(page, customerEmail, "/home");
     const apiStatus = await page.evaluate(async () =>
       fetch("/api/owner/orders").then((response) => response.status),
     );
@@ -452,7 +461,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
   test("rejects too large a quantity and checkout from a closed shop", async ({
     page,
   }) => {
-    await signIn(page, customerEmail, "/account");
+    await signIn(page, customerEmail, "/home");
     // With stock tracking on, the limit is the product's stock of 1; with it
     // off, the fixed per-order limit.
     const insufficient = await page.evaluate(
@@ -477,9 +486,10 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     expect(insufficient.body.error.code).toBe(
       STOCK_TRACKING_ENABLED ? "INSUFFICIENT_STOCK" : "INVALID_QUANTITY",
     );
-    await expect(
-      prisma.product.findUniqueOrThrow({ where: { id: stockProductId } }),
-    ).resolves.toMatchObject({ stockQuantity: 1 });
+    const stock = await prisma.product.findUniqueOrThrow({
+      where: { id: stockProductId },
+    });
+    expect(Number(stock.stockQuantity)).toBe(1);
 
     await prisma.shop.update({
       where: { id: shopId },
@@ -510,7 +520,7 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     const placedOrderId = await createDirectOrder(OrderStatus.PLACED);
     const confirmedOrderId = await createDirectOrder(OrderStatus.CONFIRMED);
 
-    await signIn(page, customerEmail, "/account");
+    await signIn(page, customerEmail, "/home");
     await page.goto(`/account/orders/${placedOrderId}`);
     await page
       .getByLabel("Cancellation reason (optional)")
@@ -580,23 +590,23 @@ test.describe.serial("complete retail order and delivery workflow", () => {
     ).resolves.toMatchObject({ batchId: existingBatch.id });
 
     await page.goto("/delivery/orders");
-    await page.getByLabel(`Select order ${failedOrderId}`).check();
+    await page
+      .getByRole("checkbox", { name: `Select order ${failedOrderId}` })
+      .check();
     await page.getByRole("button", { name: "Create delivery batch" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "created with 1 order",
-    );
+    await expect(page.getByText(/created with 1 order\./)).toBeVisible();
     const failedAssignment = await prisma.deliveryBatchOrder.findUniqueOrThrow({
       where: { orderId: failedOrderId },
     });
     await page.goto(`/delivery/batches/${failedAssignment.batchId}`);
     await page.getByRole("button", { name: "Start delivery" }).click();
-    await expect(page.getByText("IN PROGRESS", { exact: true })).toBeVisible();
+    await expect(page.getByText("In progress", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Mark failed" }).click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Mark failed", exact: true })
       .click();
-    await expect(page.getByText("COMPLETED", { exact: true })).toBeVisible();
+    await expect(page.getByText("Completed", { exact: true })).toBeVisible();
     await expect(
       prisma.order.findUniqueOrThrow({ where: { id: failedOrderId } }),
     ).resolves.toMatchObject({ status: OrderStatus.FAILED_DELIVERY });

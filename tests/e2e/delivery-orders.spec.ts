@@ -69,6 +69,7 @@ test.describe.serial("available delivery orders", () => {
     const digits = suffix.replace(/\D/g, "").padEnd(8, "8").slice(0, 8);
     const customer = await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         firstName: `Private E2E Customer ${suffix}`
           .split(/\s+/)
           .slice(0, -1)
@@ -84,6 +85,7 @@ test.describe.serial("available delivery orders", () => {
     customerId = customer.id;
     const otherOwner = await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         firstName: "Other E2E Shop",
         lastName: "Owner",
         name: "Other E2E Shop Owner",

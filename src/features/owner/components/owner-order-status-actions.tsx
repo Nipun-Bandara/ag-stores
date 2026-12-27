@@ -40,9 +40,14 @@ export function OwnerOrderStatusActions({
     value,
     label: t(orderStatusLabels[value]),
   }));
-  const [nextStatus, setNextStatus] = useState<OrderStatus | null>(
+  const [chosenStatus, setNextStatus] = useState<OrderStatus | null>(
     available[0] ?? null,
   );
+  // After an update the page refreshes with new choices; drop a stale one.
+  const nextStatus =
+    chosenStatus && available.includes(chosenStatus)
+      ? chosenStatus
+      : (available[0] ?? null);
   const [pending, setPending] = useState(false);
   if (!available.length) return null;
 

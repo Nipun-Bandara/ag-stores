@@ -36,6 +36,12 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  // The language switcher test saves Sinhala for the seeded customer; later
+  // specs sign in as that customer and expect English.
+  await prisma.user.updateMany({
+    where: { email: "customer@agstores.local" },
+    data: { preferredLanguage: "EN" },
+  });
   if (fallbackProductId) {
     await prisma.product.delete({ where: { id: fallbackProductId } });
   }
@@ -92,7 +98,7 @@ test("language switcher changes the locale route", async ({ page }) => {
     .getByLabel("Password", { exact: true })
     .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/products$/);
+  await expect(page).toHaveURL(/\/home$/);
 
   await page.goto("/en/products");
   await page.getByRole("combobox", { name: "Language" }).click();
@@ -144,7 +150,8 @@ test("signed-in customer language preference is remembered", async ({
     .fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page).toHaveURL(/\/products$/);
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto("/products");
   await expect(
     page.getByRole("heading", { name: "සියලු නිෂ්පාදන" }),
   ).toBeVisible();
@@ -170,7 +177,7 @@ test("Sinhala storefront falls back to English for missing product text", async 
     .getByLabel("Password", { exact: true })
     .fill("ChangeMe123!");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/products$/);
+  await expect(page).toHaveURL(/\/home$/);
 
   await page.goto(`/si/products?search=${encodeURIComponent(fallbackName)}`);
 

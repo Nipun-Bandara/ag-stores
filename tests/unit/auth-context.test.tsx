@@ -111,7 +111,7 @@ describe("session-backed auth context", () => {
       expect.objectContaining({ cache: "no-store" }),
     );
   });
-  it("preserves permitted localized return paths", async () => {
+  it("keeps a permitted return path in the saved language", async () => {
     fetchMock
       .mockResolvedValueOnce(response())
       .mockResolvedValueOnce(response("SHOP_OWNER"));
@@ -123,8 +123,9 @@ describe("session-backed auth context", () => {
     await screen.findByText("Guest");
     fireEvent.click(screen.getByText("Login"));
     await waitFor(() =>
+      // The user prefers English, so the Sinhala return path switches over.
       expect(nav.replace).toHaveBeenCalledWith(
-        "/si/owner/orders?status=PENDING",
+        "/en/owner/orders?status=PENDING",
       ),
     );
   });

@@ -40,6 +40,7 @@ test.describe.serial("admin shop management", () => {
     const [firstOwner, secondOwner] = await Promise.all([
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: `Admin E2E Owner One ${suffix.slice(0, 6)}`
             .split(/\s+/)
             .slice(0, -1)
@@ -56,6 +57,7 @@ test.describe.serial("admin shop management", () => {
       }),
       prisma.user.create({
         data: {
+          preferredLanguage: "EN",
           firstName: `Admin E2E Owner Two ${suffix.slice(0, 6)}`
             .split(/\s+/)
             .slice(0, -1)
@@ -73,6 +75,23 @@ test.describe.serial("admin shop management", () => {
     ]);
     firstOwnerId = firstOwner.id;
     secondOwnerId = secondOwner.id;
+    // Admins can create a shop only while none exists, and the seeded shop
+    // is always there, so this test's shop is created here.
+    const shop = await prisma.shop.create({
+      data: {
+        ownerId: firstOwnerId,
+        name: initialName,
+        address: "10 Admin E2E Road, Colombo",
+        phone: `+9416${digits}`,
+        latitude: 6.927079,
+        longitude: 79.861244,
+        isOpen: true,
+        minimumOrderAmount: "250.00",
+        deliveryFee: "100.00",
+        maximumDeliveryRadiusKm: "25.00",
+      },
+    });
+    shopId = shop.id;
   });
 
   test.afterAll(async () => {
@@ -85,7 +104,7 @@ test.describe.serial("admin shop management", () => {
     await prisma.$disconnect();
   });
 
-  test("administrator creates, assigns, edits, and deactivates a shop", async ({
+  test("administrator assigns, edits, and deactivates a shop", async ({
     page,
   }) => {
     await signIn(page, "admin@agstores.local", "/admin");
@@ -93,34 +112,12 @@ test.describe.serial("admin shop management", () => {
     await expect(
       page.getByRole("heading", { name: "Shop management" }),
     ).toBeVisible();
-
-    await page.getByRole("combobox", { name: "Shop owner" }).click();
-    await page
-      .getByRole("option", {
-        name: new RegExp(`Admin E2E Owner One ${suffix.slice(0, 6)}`),
-      })
-      .click();
-    await page.getByLabel("Shop name").fill(initialName);
-    await page.getByLabel("Address").fill("10 Admin E2E Road, Colombo");
-    await page.getByLabel("Phone").fill(`+9416${digits}`);
-    await page.context().grantPermissions(["geolocation"]);
-    await page
-      .context()
-      .setGeolocation({ latitude: 6.927079, longitude: 79.861244 });
-    await page
-      .getByRole("button", { name: "Use my current location", exact: true })
-      .click();
     await expect(
-      page.getByText("Location pinned", { exact: true }),
-    ).toBeVisible();
-    await page.getByLabel("Open for customer orders").check();
-    await page.getByLabel("Minimum order amount (LKR)").fill("250.00");
-    await page.getByLabel("Delivery fee (LKR)").fill("100.00");
-    await page.getByLabel("Maximum delivery radius (km)").fill("25.00");
-    await page.getByRole("button", { name: "Create shop" }).click();
+      page.getByRole("heading", { name: "Create shop" }),
+    ).toHaveCount(0);
 
-    await expect(page).toHaveURL(/\/admin\/shops\/[0-9a-f-]+$/);
-    shopId = page.url().split("/").at(-1) ?? "";
+    await page.getByRole("link", { name: initialName }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/shops/${shopId}$`));
     await expect(
       page.getByRole("heading", { name: initialName, level: 1 }),
     ).toBeVisible();
@@ -158,7 +155,7 @@ test.describe.serial("admin shop management", () => {
   });
 
   test("customer cannot access shop administration", async ({ page }) => {
-    await signIn(page, "customer@agstores.local", "/account");
+    await signIn(page, "customer@agstores.local", "/home");
     await page.goto("/admin/shops");
     await expect(page).toHaveURL(/\/forbidden$/);
   });

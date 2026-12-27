@@ -1,3 +1,4 @@
+import { pinCurrentLocation } from "./helpers/location";
 import { mobileForTestAccount } from "./helpers/accounts";
 import { randomUUID } from "node:crypto";
 
@@ -22,6 +23,7 @@ test.describe("owner shop settings", () => {
   test.beforeAll(async () => {
     const owner = await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         firstName: "Shop Settings",
         lastName: "Owner",
         phone: `+9478${String(Math.floor(Math.random() * 10000000)).padStart(7, "0")}`,
@@ -75,9 +77,7 @@ test.describe("owner shop settings", () => {
     await page.getByLabel("Shop name").fill("Updated E2E Settings Shop");
     await page.getByLabel("Address").fill("25 Updated Road, Colombo");
     await page.getByLabel("Phone").fill("+94112345672");
-    await page.context().grantPermissions(["geolocation"]);
-    await page.context().setGeolocation({ latitude: 6.93, longitude: 79.87 });
-    await page.getByRole("button", { name: "Use my current location" }).click();
+    await pinCurrentLocation(page, 6.93, 79.87);
     await page
       .getByRole("checkbox", { name: "Open for customer orders" })
       .uncheck();

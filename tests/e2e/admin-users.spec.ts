@@ -35,6 +35,7 @@ test.describe.serial("admin user management", () => {
   test.beforeAll(async () => {
     const user = await prisma.user.create({
       data: {
+        preferredLanguage: "EN",
         firstName: "Admin UI Customer",
         lastName: suffix.slice(0, 8),
         name,

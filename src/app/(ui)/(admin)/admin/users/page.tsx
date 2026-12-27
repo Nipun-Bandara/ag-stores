@@ -192,7 +192,7 @@ export default async function AdminUsersPage({
         </div>
         {users.length ? (
           <div className="mt-4">
-            <Table responsive className="min-w-[760px]">
+            <Table responsive>
               <TableHeader>
                 <TableRow>
                   <TableHead>
@@ -215,7 +215,10 @@ export default async function AdminUsersPage({
               <TableBody>
                 {users.map((user) => (
                   <TableRow key={user.id} data-testid="admin-user-row">
-                    <TableCell mobileLabel={t("User")}>
+                    <TableCell
+                      mobileLabel={t("User")}
+                      className="whitespace-normal [overflow-wrap:anywhere]"
+                    >
                       <Link
                         href={`/admin/users/${user.id}`}
                         className="font-semibold text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -225,7 +228,7 @@ export default async function AdminUsersPage({
                     </TableCell>
                     <TableCell
                       mobileLabel={t("Contact")}
-                      className="text-muted-foreground"
+                      className="whitespace-normal text-muted-foreground [overflow-wrap:anywhere]"
                     >
                       {user.email ?? user.phone ?? (
                         <Text value="Not provided" />

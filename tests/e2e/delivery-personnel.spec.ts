@@ -126,6 +126,13 @@ test.describe.serial("delivery personnel management", () => {
       .filter({ hasText: updatedName });
     await expect(card).toContainText("Inactive");
     await card.getByRole("button", { name: `Activate ${updatedName}` }).click();
-    await expect(card).toContainText("Active");
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Activate", exact: true })
+      .click();
+    await expect(
+      card.getByRole("button", { name: `Deactivate ${updatedName}` }),
+    ).toBeVisible();
+    await expect(card).not.toContainText("Inactive");
   });
 });

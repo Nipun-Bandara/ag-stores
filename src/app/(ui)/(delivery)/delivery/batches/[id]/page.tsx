@@ -21,6 +21,13 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentLocale } from "@/lib/i18n/server";
 
+const batchStatusLabels = {
+  PENDING: "Pending",
+  IN_PROGRESS: "In progress",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+} as const;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getServerText();
   return { title: `${t("Delivery batch")} | AG Stores` };
@@ -75,9 +82,7 @@ export default async function DeliveryBatchDetailPage({
           </p>
         </div>
         <Badge variant="secondary">
-          <Text
-            value={batch.status === "PENDING" ? "Pending" : "In progress"}
-          />
+          <Text value={batchStatusLabels[batch.status]} />
         </Badge>
       </div>
 
