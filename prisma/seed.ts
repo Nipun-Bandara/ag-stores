@@ -108,6 +108,16 @@ async function main() {
     UserRole.CUSTOMER,
     PreferredLanguage.EN,
   );
+  // Second customer for checkout testing in Sinhala, separate from "customer".
+  await fixture(
+    "customer-test",
+    "customer.test@agstores.local",
+    "+94700000005",
+    "Test",
+    "Customer",
+    UserRole.CUSTOMER,
+    PreferredLanguage.SI,
+  );
 
   let shop = await prisma.shop.findFirst({
     where: { ownerId: owner.id, name: "Colombo Fresh Market" },

@@ -46,6 +46,12 @@ shadcn/ui conventions, PostgreSQL, Prisma, and Zod.
    npm run db:migrate:deploy
    ```
 
+   On Vercel, production deployments run `npm run vercel-build`, which applies
+   pending migrations before building. A deploy whose migration fails stops
+   before going live, so new code never runs against an older schema. Preview
+   deployments skip this step. Set `DIRECT_URL` (the non-pooled connection) in
+   the production environment: Prisma uses it for migrations.
+
 5. Load the idempotent development seed:
 
    ```bash
